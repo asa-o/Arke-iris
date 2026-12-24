@@ -184,7 +184,7 @@ pub(crate) enum InstallError {
     },
 }
 
-/// `%ProgramFiles%\Arke\arke-indexd.exe`. The location comes from the system, not environment
+/// `%ProgramFiles%\Arke\arke-nai-indexd.exe`. The location comes from the system, not environment
 /// variables: users can change those and point a SYSTEM service at their own folder.
 pub(crate) fn install_path() -> Option<PathBuf> {
     // SAFETY: the string is allocated by the system and freed with CoTaskMemFree below.
@@ -194,7 +194,7 @@ pub(crate) fn install_path() -> Option<PathBuf> {
     let dir = unsafe { raw.to_string() }.ok();
     // SAFETY: raw was allocated by SHGetKnownFolderPath.
     unsafe { CoTaskMemFree(Some(raw.0.cast())) };
-    Some(PathBuf::from(dir?).join("Arke").join("arke-indexd.exe"))
+    Some(PathBuf::from(dir?).join("Arke").join("arke-nai-indexd.exe"))
 }
 
 fn manager(access: u32) -> Result<Handle, InstallError> {
@@ -345,7 +345,7 @@ pub(crate) fn parse_allowed(command: &str) -> Vec<String> {
 }
 
 pub(crate) fn command_line(exe: &Path, allowed: &[String]) -> String {
-    // Single exe: `"...\arke-indexd.exe" --indexd run ...` (that file is a copy of arke.exe).
+    // Single exe: `"...\arke-nai-indexd.exe" --indexd run ...` (that file is a copy of arke-nai.exe).
     let mut cmd = match crate::cli::prefix() {
         Some(prefix) => format!("\"{}\" {prefix} run", exe.display()),
         None => format!("\"{}\" run", exe.display()),
@@ -603,7 +603,7 @@ mod tests {
     #[test]
     fn installs_under_program_files() {
         let p = install_path().unwrap();
-        assert!(p.ends_with(r"Arke\arke-indexd.exe"));
+        assert!(p.ends_with(r"Arke\arke-nai-indexd.exe"));
         assert!(p.starts_with(std::env::var("ProgramFiles").unwrap()));
     }
 }

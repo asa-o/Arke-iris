@@ -3362,7 +3362,7 @@ mod tests {
     }
 
     /// Timing against the engine on the same kind of folder. Run with
-    /// `cargo test -p arke-app --bin arke fast_recycle_timing -- --ignored --nocapture`.
+    /// `cargo test -p arke-app --bin arke-nai fast_recycle_timing -- --ignored --nocapture`.
     #[test]
     #[ignore = "benchmark: writes 20,000 files to %TEMP% and uses the Recycle Bin"]
     #[expect(
@@ -3452,7 +3452,7 @@ mod tests {
     }
 
     /// Timing for 20,000 loose files in one delete. Run with
-    /// `cargo test -p arke-app --bin arke loose_files_timing -- --ignored --nocapture`.
+    /// `cargo test -p arke-app --bin arke-nai loose_files_timing -- --ignored --nocapture`.
     #[test]
     #[ignore = "benchmark: writes 20,000 files to %TEMP% and uses the Recycle Bin"]
     #[expect(

@@ -564,23 +564,23 @@ update.failed:
   sk: Aktualizácia sa nepodarila
   cs: Aktualizace se nezdařila
 update.rolled_back:
-  en: "the new version couldn't start (antivirus software may have blocked it), so Arke stays on this version. Allow arke.exe in your antivirus and update again. (%{error})"
-  zh-TW: 新版本無法啟動（可能被防毒軟體擋下），Arke 維持在目前版本。請在防毒軟體中允許 arke.exe 後再更新一次。（%{error}）
-  zh-CN: 新版本无法启动（可能被杀毒软件拦截），Arke 保持在当前版本。请在杀毒软件中允许 arke.exe 后再更新一次。（%{error}）
-  de: Die neue Version konnte nicht gestartet werden (möglicherweise von Antivirensoftware blockiert); Arke bleibt auf dieser Version. Erlauben Sie arke.exe in Ihrer Antivirensoftware und aktualisieren Sie erneut. (%{error})
-  es: la nueva versión no pudo iniciarse (puede que el antivirus la haya bloqueado), por lo que Arke se queda en esta versión. Permita arke.exe en su antivirus y actualice de nuevo. (%{error})
-  pt-BR: a nova versão não pôde iniciar (um antivírus pode tê-la bloqueado), então o Arke permanece nesta versão. Permita o arke.exe no seu antivírus e atualize novamente. (%{error})
-  ja: 新しいバージョンを起動できませんでした（ウイルス対策ソフトがブロックした可能性があります）。Arke はこのバージョンのままです。ウイルス対策ソフトで arke.exe を許可してから、もう一度更新してください。(%{error})
-  ru: "новая версия не смогла запуститься (возможно, ее заблокировал антивирус), поэтому Arke остается на этой версии. Разрешите arke.exe в антивирусе и обновитесь снова. (%{error})"
-  fr: "la nouvelle version n'a pas pu démarrer (un antivirus l'a peut-être bloquée), Arke reste donc sur cette version. Autorisez arke.exe dans votre antivirus et relancez la mise à jour. (%{error})"
-  ko: "새 버전을 시작할 수 없어(바이러스 백신 소프트웨어가 차단했을 수 있습니다) Arke는 현재 버전을 유지합니다. 바이러스 백신에서 arke.exe를 허용한 다음 다시 업데이트하세요. (%{error})"
-  th: "รุ่นใหม่เริ่มทำงานไม่ได้ (ซอฟต์แวร์ป้องกันไวรัสอาจบล็อกไว้) Arke จึงยังคงใช้รุ่นนี้ ให้อนุญาต arke.exe ในซอฟต์แวร์ป้องกันไวรัสแล้วอัปเดตอีกครั้ง (%{error})"
-  vi: phiên bản mới không thể khởi động (có thể phần mềm diệt virus đã chặn), nên Arke vẫn ở phiên bản này. Hãy cho phép arke.exe trong phần mềm diệt virus rồi cập nhật lại. (%{error})
-  it: la nuova versione non è riuscita ad avviarsi (forse un antivirus l’ha bloccata), quindi Arke resta su questa versione. Consenti arke.exe nell’antivirus e aggiorna di nuovo. (%{error})
-  pl: nowa wersja nie mogła się uruchomić (mógł ją zablokować program antywirusowy), więc Arke pozostaje przy tej wersji. Zezwól na arke.exe w programie antywirusowym i zaktualizuj ponownie. (%{error})
-  uk: нова версія не запустилася (можливо, її заблокувала антивірусна програма), тож Arke залишається на цій версії. Дозвольте arke.exe в антивірусі й оновіть ще раз. (%{error})
-  sk: nová verzia sa nemohla spustiť (mohol ju zablokovať antivírusový program), preto Arke zostáva na tejto verzii. Povoľte arke.exe v antivírusovom programe a aktualizujte znova. (%{error})
-  cs: nová verze se nemohla spustit (mohl ji zablokovat antivirový program), proto Arke zůstává u této verze. Povolte arke.exe v antivirovém programu a aktualizujte znovu. (%{error})
+  en: "the new version couldn't start (antivirus software may have blocked it), so Arke stays on this version. Allow arke-nai.exe in your antivirus and update again. (%{error})"
+  zh-TW: 新版本無法啟動（可能被防毒軟體擋下），Arke 維持在目前版本。請在防毒軟體中允許 arke-nai.exe 後再更新一次。（%{error}）
+  zh-CN: 新版本无法启动（可能被杀毒软件拦截），Arke 保持在当前版本。请在杀毒软件中允许 arke-nai.exe 后再更新一次。（%{error}）
+  de: Die neue Version konnte nicht gestartet werden (möglicherweise von Antivirensoftware blockiert); Arke bleibt auf dieser Version. Erlauben Sie arke-nai.exe in Ihrer Antivirensoftware und aktualisieren Sie erneut. (%{error})
+  es: la nueva versión no pudo iniciarse (puede que el antivirus la haya bloqueado), por lo que Arke se queda en esta versión. Permita arke-nai.exe en su antivirus y actualice de nuevo. (%{error})
+  pt-BR: a nova versão não pôde iniciar (um antivírus pode tê-la bloqueado), então o Arke permanece nesta versão. Permita o arke-nai.exe no seu antivírus e atualize novamente. (%{error})
+  ja: 新しいバージョンを起動できませんでした（ウイルス対策ソフトがブロックした可能性があります）。Arke はこのバージョンのままです。ウイルス対策ソフトで arke-nai.exe を許可してから、もう一度更新してください。(%{error})
+  ru: "новая версия не смогла запуститься (возможно, ее заблокировал антивирус), поэтому Arke остается на этой версии. Разрешите arke-nai.exe в антивирусе и обновитесь снова. (%{error})"
+  fr: "la nouvelle version n'a pas pu démarrer (un antivirus l'a peut-être bloquée), Arke reste donc sur cette version. Autorisez arke-nai.exe dans votre antivirus et relancez la mise à jour. (%{error})"
+  ko: "새 버전을 시작할 수 없어(바이러스 백신 소프트웨어가 차단했을 수 있습니다) Arke는 현재 버전을 유지합니다. 바이러스 백신에서 arke-nai.exe를 허용한 다음 다시 업데이트하세요. (%{error})"
+  th: "รุ่นใหม่เริ่มทำงานไม่ได้ (ซอฟต์แวร์ป้องกันไวรัสอาจบล็อกไว้) Arke จึงยังคงใช้รุ่นนี้ ให้อนุญาต arke-nai.exe ในซอฟต์แวร์ป้องกันไวรัสแล้วอัปเดตอีกครั้ง (%{error})"
+  vi: phiên bản mới không thể khởi động (có thể phần mềm diệt virus đã chặn), nên Arke vẫn ở phiên bản này. Hãy cho phép arke-nai.exe trong phần mềm diệt virus rồi cập nhật lại. (%{error})
+  it: la nuova versione non è riuscita ad avviarsi (forse un antivirus l’ha bloccata), quindi Arke resta su questa versione. Consenti arke-nai.exe nell’antivirus e aggiorna di nuovo. (%{error})
+  pl: nowa wersja nie mogła się uruchomić (mógł ją zablokować program antywirusowy), więc Arke pozostaje przy tej wersji. Zezwól na arke-nai.exe w programie antywirusowym i zaktualizuj ponownie. (%{error})
+  uk: нова версія не запустилася (можливо, її заблокувала антивірусна програма), тож Arke залишається на цій версії. Дозвольте arke-nai.exe в антивірусі й оновіть ще раз. (%{error})
+  sk: nová verzia sa nemohla spustiť (mohol ju zablokovať antivírusový program), preto Arke zostáva na tejto verzii. Povoľte arke-nai.exe v antivírusovom programe a aktualizujte znova. (%{error})
+  cs: nová verze se nemohla spustit (mohl ji zablokovat antivirový program), proto Arke zůstává u této verze. Povolte arke-nai.exe v antivirovém programu a aktualizujte znovu. (%{error})
 update.setup_canceled:
   en: "the installer stopped before installing (for example, the Windows approval prompt was declined), so Arke stays on this version. Update again to retry."
   zh-TW: 安裝程式在安裝前就結束了（例如在 Windows 的權限確認視窗按了「否」），Arke 維持在目前版本。再更新一次即可重試。
@@ -978,23 +978,23 @@ update.route_fell_back:
   sk: "%{host} nefungoval (%{error}), preto sa použilo priame pripojenie ku GitHubu"
   cs: "%{host} nefungoval (%{error}), proto bylo použito přímé připojení ke GitHubu"
 update.cannot_replace:
-  en: "couldn't replace arke.exe (%{error}); download it from the release page instead"
-  zh-TW: "無法取代 arke.exe（%{error}）；請從發行頁面手動下載"
-  zh-CN: 无法替换 arke.exe（%{error}）；请从发布页面手动下载
-  de: arke.exe konnte nicht ersetzt werden (%{error}); laden Sie sie stattdessen von der Release-Seite herunter
-  es: no se pudo reemplazar arke.exe (%{error}); descárguelo desde la página de versiones
-  pt-BR: não foi possível substituir o arke.exe (%{error}); baixe-o na página de versões
-  ja: arke.exe を置き換えられませんでした (%{error})。代わりにリリース ページからダウンロードしてください
-  ru: "не удалось заменить arke.exe (%{error}); скачайте его со страницы выпуска"
-  fr: "impossible de remplacer arke.exe (%{error}) ; téléchargez-le plutôt depuis la page de la version"
-  ko: "arke.exe를 바꿀 수 없습니다(%{error}). 대신 릴리스 페이지에서 다운로드하세요"
-  th: "แทนที่ arke.exe ไม่ได้ (%{error}) ให้ดาวน์โหลดจากหน้ารุ่นแทน"
-  vi: không thể thay thế arke.exe (%{error}); hãy tải xuống từ trang phát hành
-  it: impossibile sostituire arke.exe (%{error}); scaricalo invece dalla pagina della release
-  pl: nie można zastąpić arke.exe (%{error}); pobierz go zamiast tego ze strony wydania
-  uk: не вдалося замінити arke.exe (%{error}); натомість завантажте його зі сторінки випуску
-  sk: nepodarilo sa nahradiť arke.exe (%{error}); stiahnite ho radšej zo stránky vydania
-  cs: nelze nahradit arke.exe (%{error}); stáhněte jej místo toho ze stránky vydání
+  en: "couldn't replace arke-nai.exe (%{error}); download it from the release page instead"
+  zh-TW: "無法取代 arke-nai.exe（%{error}）；請從發行頁面手動下載"
+  zh-CN: 无法替换 arke-nai.exe（%{error}）；请从发布页面手动下载
+  de: arke-nai.exe konnte nicht ersetzt werden (%{error}); laden Sie sie stattdessen von der Release-Seite herunter
+  es: no se pudo reemplazar arke-nai.exe (%{error}); descárguelo desde la página de versiones
+  pt-BR: não foi possível substituir o arke-nai.exe (%{error}); baixe-o na página de versões
+  ja: arke-nai.exe を置き換えられませんでした (%{error})。代わりにリリース ページからダウンロードしてください
+  ru: "не удалось заменить arke-nai.exe (%{error}); скачайте его со страницы выпуска"
+  fr: "impossible de remplacer arke-nai.exe (%{error}) ; téléchargez-le plutôt depuis la page de la version"
+  ko: "arke-nai.exe를 바꿀 수 없습니다(%{error}). 대신 릴리스 페이지에서 다운로드하세요"
+  th: "แทนที่ arke-nai.exe ไม่ได้ (%{error}) ให้ดาวน์โหลดจากหน้ารุ่นแทน"
+  vi: không thể thay thế arke-nai.exe (%{error}); hãy tải xuống từ trang phát hành
+  it: impossibile sostituire arke-nai.exe (%{error}); scaricalo invece dalla pagina della release
+  pl: nie można zastąpić arke-nai.exe (%{error}); pobierz go zamiast tego ze strony wydania
+  uk: не вдалося замінити arke-nai.exe (%{error}); натомість завантажте його зі сторінки випуску
+  sk: nepodarilo sa nahradiť arke-nai.exe (%{error}); stiahnite ho radšej zo stránky vydania
+  cs: nelze nahradit arke-nai.exe (%{error}); stáhněte jej místo toho ze stránky vydání
 update.badge:
   en: Update
   zh-TW: 有更新

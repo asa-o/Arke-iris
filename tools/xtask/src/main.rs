@@ -1318,7 +1318,7 @@ fn cmd_build(args: &[String]) -> Result<(String, Vec<PathBuf>)> {
         "-p",
         "arke-app",
         "--bin",
-        "arke",
+        "arke-nai",
     ]);
     // Linux plays Quick Look's videos in a program of its own, which links GStreamer and goes
     // next to `arke` (crates/video-host).
@@ -1343,13 +1343,16 @@ fn cmd_build(args: &[String]) -> Result<(String, Vec<PathBuf>)> {
     let mut packaged = Vec::new();
     for arch in arches {
         if linux {
-            let program = target_dir.join(arch.target).join(profile).join("arke");
+            let program = target_dir.join(arch.target).join(profile).join("arke-nai");
             packaged.extend(package_linux(&version, arch, &program, &dist)?);
             continue;
         }
         let file_name = exe_name(&version, arch);
         let exe = dist.join(&file_name);
-        let built = target_dir.join(arch.target).join(profile).join("arke.exe");
+        let built = target_dir
+            .join(arch.target)
+            .join(profile)
+            .join("arke-nai.exe");
         std::fs::copy(&built, &exe)
             .with_context(|| format!("copying {} to {}", built.display(), exe.display()))?;
         let (hash, len) = write_sha256(&exe)?;
@@ -1361,7 +1364,8 @@ fn cmd_build(args: &[String]) -> Result<(String, Vec<PathBuf>)> {
         packaged.push(exe.clone());
         // Its symbols, from the same link: only these match this exe's offsets.
         let pdb = dist.join(pdb_name(&version, arch));
-        let built_pdb = built.with_extension("pdb");
+        // The linker names it after the crate, which has no `-`.
+        let built_pdb = built.with_file_name("arke_nai.pdb");
         std::fs::copy(&built_pdb, &pdb)
             .with_context(|| format!("copying {} to {}", built_pdb.display(), pdb.display()))?;
         match iscc() {

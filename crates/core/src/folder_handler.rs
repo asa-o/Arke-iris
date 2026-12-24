@@ -262,10 +262,11 @@ impl Pattern {
     }
 }
 
-/// Whether an exe is Arke by its file name: `arke.exe`, or a release download as it comes
-/// (`arke-0.1.1.exe`, `arke-0.1.1-arm64.exe`, which is also what winget installs). Only matching
-/// `arke.exe` made turning the setting off leave a release exe's values behind as "another
-/// program's", and made each update save the previous Arke's command as the value to put back.
+/// Whether an exe is Arke by its file name: `arke-nai.exe`, the original's `arke.exe`, or a release
+/// download as it comes (`arke-0.1.1.exe`, `arke-0.1.1-arm64.exe`, which is also what winget
+/// installs). Only matching `arke.exe` made turning the setting off leave a release exe's values
+/// behind as "another program's", and made each update save the previous Arke's command as the
+/// value to put back.
 #[must_use]
 pub fn is_arke_exe(name: &str) -> bool {
     let path = Path::new(name);
@@ -275,7 +276,14 @@ pub fn is_arke_exe(name: &str) -> bool {
     let stem = path
         .file_stem()
         .map_or_default(|s| s.to_string_lossy().to_ascii_lowercase());
-    exe && (stem == "arke" || (stem.starts_with("arke-") && stem != "arke-indexd"))
+    exe && (stem == "arke" || (stem.starts_with("arke-") && !is_search_service(&stem)))
+}
+
+/// Whether `stem`, a lowercase file name without its extension, is the search service's: this
+/// fork's, or the original Arke's, which can be on the same PC.
+#[must_use]
+pub fn is_search_service(stem: &str) -> bool {
+    matches!(stem, "arke-nai-indexd" | "arke-indexd")
 }
 
 /// The exe path inside `"<exe>"<suffix>`.
@@ -1655,6 +1663,7 @@ mod tests {
     #[test]
     fn release_file_names_count_as_arke() {
         for name in [
+            "arke-nai.exe",
             "arke.exe",
             "Arke.exe",
             "arke-0.1.1.exe",
@@ -1665,6 +1674,7 @@ mod tests {
         }
         for name in [
             "fm.exe",
+            "arke-nai-indexd.exe",
             "arke-indexd.exe",
             "arkeology.exe",
             "arke-0.1.1.txt",
