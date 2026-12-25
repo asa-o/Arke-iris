@@ -60,6 +60,9 @@ pub(super) enum AreaPart {
     Strip,
     /// The right side's strip.
     RightStrip,
+    /// The pinned tabs listed in the sidebar while the others are on top: apart from the tabs'
+    /// own area ([`TabLayoutCache::pins`]).
+    Pins,
 }
 
 /// Where each tab and the tab area were drawn in the last frame, in window coordinates.
@@ -95,7 +98,16 @@ impl TabLayoutCache {
 
     /// The tab area: the strip, or the vertical list from its heading to the bottom.
     pub(super) fn area(&self) -> Option<Bounds<Pixels>> {
-        self.area.values().copied().reduce(|a, b| a.union(&b))
+        self.area
+            .iter()
+            .filter(|(part, _)| **part != AreaPart::Pins)
+            .map(|(_, bounds)| *bounds)
+            .reduce(|a, b| a.union(&b))
+    }
+
+    /// Where the sidebar lists the pinned tabs while the others are on top.
+    pub(super) fn pins(&self) -> Option<Bounds<Pixels>> {
+        self.area.get(&AreaPart::Pins).copied()
     }
 }
 
@@ -333,8 +345,10 @@ impl Workspace {
         let size = window.window_bounds().get_bounds().size;
         let grab = self
             .tabs
-            .first()
-            .and_then(|t| self.tab_layout.borrow().slots.get(&t.id).copied())
+            .iter()
+            .enumerate()
+            .find(|(ix, _)| self.on_strip(*ix))
+            .and_then(|(_, t)| self.tab_layout.borrow().slots.get(&t.id).copied())
             .map_or_else(|| point(px(120.), px(60.)), |b| b.center())
             // Tabs on top, scrolled sideways: where the first tab is in the new window, unscrolled.
             - point(self.strips[0].scroll.offset().x, px(0.));
@@ -378,7 +392,8 @@ impl Workspace {
     }
 
     /// Between which of the tabs at `range` the point `local` is, counted from its first one;
-    /// after the last one when they weren't all drawn.
+    /// after the last one when they weren't all drawn. Pinned ones the sidebar lists apart are
+    /// not among those looked at.
     fn index_under(
         &self,
         local: Point<Pixels>,
@@ -386,15 +401,17 @@ impl Workspace {
         layout: &TabLayoutCache,
         cx: &App,
     ) -> usize {
-        let count = range.len();
-        let slots: Vec<Bounds<Pixels>> = self.tabs[range]
+        let (start, count) = (range.start, range.len());
+        let tabs = self.strip_tabs(range);
+        let slots: Vec<Bounds<Pixels>> = tabs
             .iter()
-            .filter_map(|t| layout.slots.get(&t.id).copied())
+            .filter_map(|&ix| layout.slots.get(&self.tabs[ix].id).copied())
             .collect();
-        if slots.len() != count {
+        if slots.len() != tabs.len() {
             return count;
         }
-        insert_index(&slots, local, Self::horizontal_tabs(cx))
+        let at = insert_index(&slots, local, Self::horizontal_tabs(cx));
+        tabs.get(at).map_or(count, |&ix| ix - start)
     }
 
     /// Where a tab let go at `local`, over the strip of side `right`, goes among its tabs.

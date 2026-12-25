@@ -855,13 +855,14 @@ impl Sidebar {
         let sticky_home = runs.sticky_home && !home_hidden;
         // Whether anything is drawn above the tabs, which then have a rule over them.
         let above_tabs = nav.is_some() || sticky_home || !places.is_empty();
-        let tabs: Vec<AnyElement> = if horizontal {
-            Vec::new()
+        // With the tabs on top, the pinned ones when they are listed in the sidebar.
+        let listed: Vec<usize> = if horizontal {
+            self.props.tabs.aside()
         } else {
-            (0..self.props.tabs.rows.len())
-                .map(|ix| self.rail_tab(ix, cx))
-                .collect()
+            (0..self.props.tabs.rows.len()).collect()
         };
+        let tabs: Vec<AnyElement> = listed.into_iter().map(|ix| self.rail_tab(ix, cx)).collect();
+        let tab_list = !horizontal || !tabs.is_empty();
         let workspaces = self.foot_workspaces(Shape::Rail, cx);
         let foot = self.rail_foot(cx);
         // What doesn't scroll, and the gaps between it all.
@@ -870,7 +871,7 @@ impl Sidebar {
             + usize::from(sticky_home)
             + usize::from(!horizontal)
             + foot.len();
-        let rules = usize::from(!horizontal && above_tabs) + usize::from(!below.is_empty());
+        let rules = usize::from(tab_list && above_tabs) + usize::from(!below.is_empty());
         let fixed = fixed_h(toggle, buttons, rules);
         let [places_kept, below_kept, workspaces_kept, tabs_kept] = kept_in_view(
             window.viewport_size().height - fixed,
@@ -904,15 +905,11 @@ impl Sidebar {
                     list_frame(places_kept).flex_shrink(TABS_GIVE_WAY),
                 ))
             })
-            .when(!horizontal, |d| {
-                d.children(self.rail_tab_list(
-                    tabs,
-                    tabs_kept,
-                    above_tabs,
-                    &self.rail_tabs_scroll,
-                    cx,
-                ))
+            .when(tab_list, |d| {
+                d.children(self.rail_tab_list(tabs, tabs_kept, above_tabs, cx))
             })
+            // The strip on top has its own.
+            .when(!horizontal, |d| d.child(self.rail_new_tab(cx)))
             // The sections arranged below the tabs.
             .when(!below.is_empty(), |d| {
                 d.child(divider()).child(super::sidebar::scrolling(
@@ -1075,7 +1072,7 @@ impl Sidebar {
         .into_any_element()
     }
 
-    /// The vertical tabs (scrolling on their own) and the New tab button.
+    /// The vertical tabs, scrolling on their own.
     /// `keep`: how many stay in view ([`kept_in_view`]). `rule`: something is drawn above the
     /// tabs, so a line parts them from it.
     fn rail_tab_list(
@@ -1083,31 +1080,37 @@ impl Sidebar {
         tabs: Vec<AnyElement>,
         keep: f32,
         rule: bool,
-        scroll: &gpui::ScrollHandle,
         cx: &App,
     ) -> Vec<AnyElement> {
-        let rule = rule.then(divider);
-        rule.into_iter()
-            .chain([
-                super::sidebar::scrolling(
-                    stacked("rail-tabs").a11y(gpui::Role::TabList, t!("sidebar.tabs")),
-                    tabs,
-                    scroll,
-                    list_frame(keep).flex_shrink(TABS_GIVE_WAY * TABS_GIVE_WAY),
-                )
-                .into_any_element(),
-                rail_button(
-                    "rail-new-tab",
-                    icon(Icon::Plus, false),
-                    &super::palette_overlay::new_tab_button_hint(cx).0,
-                    false,
-                )
-                .on_click(self.on_window(|this, _: &ClickEvent, window, cx| {
-                    this.open_palette(&OpenPalette, window, cx);
-                }))
-                .into_any_element(),
-            ])
+        let name = if Workspace::horizontal_tabs(cx) {
+            t!("sidebar.pinned_tabs")
+        } else {
+            t!("sidebar.tabs")
+        };
+        let list = super::sidebar::scrolling(
+            stacked("rail-tabs").a11y(gpui::Role::TabList, name),
+            tabs,
+            &self.rail_tabs_scroll,
+            list_frame(keep).flex_shrink(TABS_GIVE_WAY * TABS_GIVE_WAY),
+        );
+        rule.then(divider)
+            .into_iter()
+            .chain([list.into_any_element()])
             .collect()
+    }
+
+    /// The New tab button, under the vertical tabs.
+    fn rail_new_tab(&self, cx: &App) -> AnyElement {
+        rail_button(
+            "rail-new-tab",
+            icon(Icon::Plus, false),
+            &super::palette_overlay::new_tab_button_hint(cx).0,
+            false,
+        )
+        .on_click(self.on_window(|this, _: &ClickEvent, window, cx| {
+            this.open_palette(&OpenPalette, window, cx);
+        }))
+        .into_any_element()
     }
 
     /// The quick access folders, the current one lit. Those the full sidebar draws as tiles go

@@ -128,8 +128,8 @@ pub(super) fn close_room() -> Pixels {
 pub(super) struct StripPart {
     /// 0 the left one, or the only one; 1 the right one.
     pub(super) side: usize,
-    /// Its tabs.
-    pub(super) tabs: Range<usize>,
+    /// Its tabs, by their places among all of them.
+    pub(super) tabs: Vec<usize>,
     /// The other side has a strip too.
     pub(super) two: bool,
     /// Where on it the right side's tabs start, when a narrow window has both sides' here: a
@@ -156,6 +156,16 @@ impl StripPart {
             name.to_owned()
         }
     }
+}
+
+/// Where the pinned tabs are drawn.
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+pub(super) enum PinnedPlace {
+    /// First of the others, on the strip or in the sidebar's list.
+    #[default]
+    WithTabs,
+    /// In a list of their own in the sidebar, the others on top (`sidebar/pinned_tabs.rs`).
+    Sidebar,
 }
 
 /// A strip's own state, apart from the sidebar's: tabs on top don't draw the sidebar's tab list.
@@ -251,34 +261,60 @@ fn hovered_tab(scroll: &ScrollHandle, window: &Window, cx: &App) -> Option<usize
 }
 
 impl Workspace {
+    /// Whether tab `ix` is drawn with the tabs: all are, but for the pinned ones while the sidebar
+    /// lists them apart from the strip on top (`Settings::pinned_tabs_in_sidebar`).
+    pub(super) fn on_strip(&self, ix: usize) -> bool {
+        self.pins == PinnedPlace::WithTabs || self.tabs.get(ix).is_none_or(|t| !t.pinned)
+    }
+
+    /// The sidebar lists pinned tabs apart from the strip on top.
+    pub(super) fn pins_listed(&self) -> bool {
+        self.pins == PinnedPlace::Sidebar && self.tabs.iter().any(|t| t.pinned)
+    }
+
+    /// Those of the tabs at `range` that are on a strip ([`Self::on_strip`]).
+    pub(super) fn strip_tabs(&self, range: Range<usize>) -> Vec<usize> {
+        range.filter(|&ix| self.on_strip(ix)).collect()
+    }
+
     /// The strips there are: one, or with two sides one over each.
     pub(super) fn strip_parts(&self) -> (StripPart, Option<StripPart>) {
         let left = self.side_range(false);
         if self.two_strips() {
             let part = |side, tabs| StripPart {
                 side,
-                tabs,
+                tabs: self.strip_tabs(tabs),
                 two: true,
                 line_at: None,
             };
             return (part(0, left), Some(part(1, self.side_range(true))));
         }
+        let tabs = self.strip_tabs(0..self.tabs.len());
+        // Between the two sides' tabs, so only with some of both on it.
+        let line_at = (self.sides.is_some() && tabs.first().is_some_and(|&ix| ix < left.end))
+            .then(|| tabs.iter().copied().find(|&ix| ix >= left.end))
+            .flatten();
         let only = StripPart {
             side: 0,
-            tabs: 0..self.tabs.len(),
+            tabs,
             two: false,
-            line_at: self.sides.as_ref().map(|_| left.end),
+            line_at,
         };
         (only, None)
     }
 
-    /// The strip tab `ix` is on, and its place there.
-    fn strip_of(&self, ix: usize) -> (&Strip, usize) {
-        if self.two_strips() && self.is_right(ix) {
-            (&self.strips[1], ix - self.side_range(true).start)
-        } else {
-            (&self.strips[0], ix)
+    /// The strip tab `ix` is on, and its place there; `None` for one listed in the sidebar.
+    fn strip_of(&self, ix: usize) -> Option<(&Strip, usize)> {
+        if !self.on_strip(ix) {
+            return None;
         }
+        let (side, start) = if self.two_strips() && self.is_right(ix) {
+            (1, self.side_range(true).start)
+        } else {
+            (0, 0)
+        };
+        let place = (start..ix).filter(|&i| self.on_strip(i)).count();
+        Some((&self.strips[side], place))
     }
 
     /// Whether tab `ix` is the one its strip shows: the active one, or with a strip over each
@@ -443,7 +479,9 @@ impl Workspace {
     /// The tab `ix` on top is about to be closed with the mouse: the tabs left keep its width.
     /// Closing another one meanwhile keeps the first width, so the strip doesn't creep.
     pub(super) fn hold_tab_widths(&self, ix: usize) {
-        let (strip, at) = self.strip_of(ix);
+        let Some((strip, at)) = self.strip_of(ix) else {
+            return;
+        };
         if strip.hold.get().is_some() {
             return;
         }
@@ -471,8 +509,10 @@ impl Workspace {
     /// Whether tab `ix` on top shows its close button: it is the tab shown, or the pointer rests
     /// on it.
     pub(super) fn strip_close_shown(&self, ix: usize) -> bool {
-        let (strip, at) = self.strip_of(ix);
-        self.shown_on_strip(ix) || strip.hovered.get() == Some(at)
+        self.shown_on_strip(ix)
+            || self
+                .strip_of(ix)
+                .is_some_and(|(strip, at)| strip.hovered.get() == Some(at))
     }
 
     /// A click on the strip's top edge (maximized, tabs in the title bar): the tab under the
@@ -485,10 +525,8 @@ impl Workspace {
     ) {
         let places: Vec<(Pixels, Pixels)> = (0..self.tabs.len())
             .map(|ix| {
-                let (strip, at) = self.strip_of(ix);
-                strip
-                    .scroll
-                    .bounds_for_item(at)
+                self.strip_of(ix)
+                    .and_then(|(strip, at)| strip.scroll.bounds_for_item(at))
                     .map_or((Pixels::ZERO, Pixels::ZERO), |b| (b.left(), b.right()))
             })
             .collect();

@@ -913,6 +913,12 @@ const DROPS: &[(&str, usize, usize, &str)] = &[
         "a tab after the last one",
     ),
     (
+        "workspace/sidebar/pinned_tabs.rs",
+        1,
+        0,
+        "a tab of the strip on top pinned, or a pinned one after the last",
+    ),
+    (
         "workspace/sidebar/tabs.rs",
         1,
         0,

@@ -1076,6 +1076,9 @@ pub(crate) struct Settings {
     pub(crate) tab_layout: TabLayout,
     /// Where the tab strip is drawn with the tabs on top (layout edit mode).
     pub(crate) tab_strip_place: TabStripPlace,
+    /// With the tabs on top, the pinned ones are listed in the sidebar, under its places, instead
+    /// of at the start of the strip.
+    pub(crate) pinned_tabs_in_sidebar: bool,
     /// Opening a folder in a new tab switches to a tab already showing it instead.
     pub(crate) one_tab_per_folder: bool,
     /// A double click on a tab closes it, but for a pinned one (#471).
@@ -1511,6 +1514,7 @@ impl Default for Settings {
             recycle_pinned: true,
             tab_layout: TabLayout::default(),
             tab_strip_place: TabStripPlace::default(),
+            pinned_tabs_in_sidebar: false,
             one_tab_per_folder: true,
             double_click_closes_tab: false,
             new_tab: NewTabAction::default(),

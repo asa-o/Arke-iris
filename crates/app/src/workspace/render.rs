@@ -82,6 +82,7 @@ impl Render for Workspace {
             s.pin_target.update(window, cx);
         });
         self.tab_layout.borrow_mut().clear();
+        self.pins = Self::pinned_place(cx);
         self.settle_tabs(cx);
         self.sync_locks(cx);
         self.sync_panes(cx);
@@ -108,7 +109,7 @@ impl Render for Workspace {
             .read(cx)
             .settings
             .sidebar_collapsed;
-        let gone = horizontal && self.edit.is_none() && !by_hand && {
+        let gone = horizontal && self.edit.is_none() && !by_hand && !self.pins_listed() && {
             let runs = super::sidebar::SectionRuns::of(true, cx);
             // Its bottom row stays for the Shelf and the Recycle Bin. With neither, Settings and
             // the workspaces go to the title row (`window_lead`).
@@ -642,19 +643,16 @@ impl Workspace {
     ) -> AnyElement {
         let side = part.side;
         let strip = &self.strips[side];
-        // The tab the strip shows.
-        let shown = part
-            .tabs
-            .clone()
-            .find(|&ix| self.shown_on_strip(ix))
-            .unwrap_or(part.tabs.start);
+        // The place on it of the tab the strip shows: none while that is a pinned one listed in
+        // the sidebar.
+        let shown = part.tabs.iter().position(|&ix| self.shown_on_strip(ix));
         // Its highlight travels to the new one when it changes (#605).
-        let shown_id = self.tabs.get(shown).map(|t| t.id);
+        let shown_id = shown.map(|place| self.tabs[part.tabs[place]].id);
         self.sidebar.read(cx).tabs_glide[side].target(shown_id.as_ref());
         let tabs: Vec<AnyElement> = part
             .tabs
-            .clone()
-            .map(|ix| {
+            .iter()
+            .map(|&ix| {
                 // Pinned tabs are as wide as their title needs and don't shrink, like a
                 // browser's (#1513).
                 let pinned = self.tabs[ix].pinned;
@@ -706,18 +704,22 @@ impl Workspace {
             .collect();
         // The tab shown is scrolled into view each time it changes (opened, switched to with keys).
         let scroll = &strip.scroll;
-        let place = shown - part.tabs.start;
-        // Again when the strip changes width (the window was made narrower, say).
-        let reveal = (place, scroll.bounds().size.width);
-        if strip.revealed.get() != Some(reveal) {
-            // Once the tabs were laid out (the first frame after opening has no places yet).
-            if scroll.bounds_for_item(place).is_some() {
-                strip.revealed.set(Some(reveal));
-                scroll.scroll_to_item(place);
-            } else if reveal.1 <= px(0.) {
-                // Not laid out yet: once more next frame (never in a loop).
-                cx.notify();
+        if let Some(place) = shown {
+            // Again when the strip changes width (the window was made narrower, say).
+            let reveal = (place, scroll.bounds().size.width);
+            if strip.revealed.get() != Some(reveal) {
+                // Once the tabs were laid out (the first frame after opening has no places yet).
+                if scroll.bounds_for_item(place).is_some() {
+                    strip.revealed.set(Some(reveal));
+                    scroll.scroll_to_item(place);
+                } else if reveal.1 <= px(0.) {
+                    // Not laid out yet: once more next frame (never in a loop).
+                    cx.notify();
+                }
             }
+        } else {
+            // Back from the sidebar's tab, the strip's is scrolled into view again.
+            strip.revealed.set(None);
         }
         // Tabs cut off: scroll buttons at both ends of the tabs say so and step to them (#541).
         // In the title bar the "All tabs" list after them does instead (`title_bar.rs`).

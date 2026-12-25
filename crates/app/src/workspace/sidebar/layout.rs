@@ -48,7 +48,7 @@ pub(in crate::workspace) fn scrolling(
 
 /// [`scrolling`], with `under` drawn before the list, under its rows (the highlight travelling
 /// to the current row, [`crate::motion::Glide::layer`]).
-fn scrolling_over(
+pub(super) fn scrolling_over(
     under: Option<AnyElement>,
     list: Stateful<Div>,
     items: Vec<AnyElement>,
@@ -622,7 +622,8 @@ impl Sidebar {
                     use crate::layout::marks::{Mark, mark};
                     mark(d, Mark::SidebarPlaces)
                 })
-                // With tabs on top there is nothing below, so the places fill the sidebar.
+                // With tabs on top there is nothing below (or the pinned ones, as tall as they
+                // are), so the places fill the sidebar.
                 .when(horizontal, gpui::Styled::flex_1)
                 .when(!horizontal, gpui::Styled::flex_initial)
                 // The dragged height is an upper limit: shorter places leave the line right under
@@ -694,7 +695,7 @@ impl Sidebar {
             )
             .when(runs.above_drawn, |d| d.child(places_area));
         if horizontal {
-            return sidebar.children(foot);
+            return sidebar.children(self.render_pinned_tabs(cx)).children(foot);
         }
         // Too little room for two tabs: one card for them all (#318), with their count by the
         // heading.

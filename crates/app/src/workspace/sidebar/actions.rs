@@ -367,6 +367,11 @@ impl Workspace {
             SidebarAction::CloseDuplicateTabs => self.close_duplicate_tabs(window, cx),
             SidebarAction::RenameTab(ix) => self.start_tab_rename(ix, window, cx),
             SidebarAction::TogglePinTab(ix) => self.toggle_pin(ix, cx),
+            SidebarAction::PinnedTabsInSidebar(on) => {
+                SettingsStore::global(cx).update(cx, |s, cx| {
+                    s.update(|st| st.pinned_tabs_in_sidebar = on, cx);
+                });
+            }
             SidebarAction::ReopenClosedTab => {
                 self.reopen_closed_tab(&super::super::ReopenClosedTab, window, cx);
             }

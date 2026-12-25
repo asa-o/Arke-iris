@@ -508,6 +508,8 @@ pub(crate) struct Workspace {
     /// Tabs on top: the strip's scroll and hover (`tabstrip.rs` keeps it).
     /// The strip on top, and the second one while the window has two sides (`StripPart`).
     strips: [tabstrip::Strip; 2],
+    /// Where the pinned tabs are, as of the frame drawn last ([`Self::pinned_place`]).
+    pins: tabstrip::PinnedPlace,
     /// Where the title row was laid out, with the tabs in the title bar.
     title_cells: tabstrip::TitleCells,
     /// The layout editor while it is open (`edit_layout.rs`).
@@ -776,6 +778,7 @@ impl Workspace {
             tab_drag: tabdrag::TabDrag::default(),
             tab_layout: Rc::default(),
             strips: Default::default(),
+            pins: tabstrip::PinnedPlace::default(),
             title_cells: tabstrip::TitleCells::default(),
             edit: None,
             _redraw: redraw,
@@ -899,6 +902,19 @@ impl Workspace {
     fn horizontal_tabs(cx: &App) -> bool {
         cx.try_global::<crate::settings::GlobalSettings>()
             .is_some_and(|g| g.0.read(cx).settings.tab_layout == TabLayout::Horizontal)
+    }
+
+    /// Where the settings put the pinned tabs. With the tabs in the sidebar they are always the
+    /// first of the one list there.
+    fn pinned_place(cx: &App) -> tabstrip::PinnedPlace {
+        let aside = Self::horizontal_tabs(cx)
+            && SettingsStore::try_global(cx)
+                .is_some_and(|s| s.read(cx).settings.pinned_tabs_in_sidebar);
+        if aside {
+            tabstrip::PinnedPlace::Sidebar
+        } else {
+            tabstrip::PinnedPlace::WithTabs
+        }
     }
 }
 

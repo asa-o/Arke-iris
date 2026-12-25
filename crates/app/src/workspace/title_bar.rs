@@ -198,10 +198,11 @@ impl Workspace {
         }
         // The tabs and the gaps between them, with a gap of slack for the strip's own first child
         // (the line between two sides' tabs is inside the tab after it).
-        let natural = self.tabs[part.tabs.clone()]
+        let natural = part
+            .tabs
             .iter()
-            .map(|tab| {
-                if tab.pinned {
+            .map(|&ix| {
+                if self.tabs[ix].pinned {
                     theme::scaled_px(tabstrip::PINNED_TAB_W)
                 } else {
                     self.unpinned_tab_width(part.side)
@@ -402,12 +403,12 @@ impl Workspace {
             .into_div()
             .tooltip_below(t!("tabs.all").into_owned())
             .on_click(cx.listener(move |this, e: &ClickEvent, _, cx| {
-                let tabs = if two {
+                let tabs = this.strip_tabs(if two {
                     this.side_range(right)
                 } else {
                     0..this.tabs.len()
-                };
-                let items = this.all_tabs_menu(tabs, fold, cx);
+                });
+                let items = this.all_tabs_menu(&tabs, fold, cx);
                 this.open_sidebar_menu(e.position(), items, cx);
             }))
             .into_any_element()
@@ -417,7 +418,7 @@ impl Workspace {
     /// workspaces when the row had no room for their buttons.
     pub(super) fn all_tabs_menu(
         &self,
-        tabs: std::ops::Range<usize>,
+        tabs: &[usize],
         fold: tabstrip::TitleFold,
         cx: &App,
     ) -> Vec<(gpui::SharedString, SidebarAction)> {

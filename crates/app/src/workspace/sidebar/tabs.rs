@@ -190,7 +190,8 @@ impl Sidebar {
             .tooltip_below(t!("tabs.all").into_owned())
             .on_click(self.on_window(|this, e: &ClickEvent, _, cx| {
                 let fold = crate::workspace::tabstrip::TitleFold::KEPT;
-                let items = this.all_tabs_menu(0..this.tabs.len(), fold, cx);
+                let tabs: Vec<usize> = (0..this.tabs.len()).collect();
+                let items = this.all_tabs_menu(&tabs, fold, cx);
                 this.open_sidebar_menu(e.position(), items, cx);
             }));
         div()
@@ -568,7 +569,9 @@ impl Sidebar {
         let split = tab.is_split();
         let group = SharedString::from(format!("tab-{ix}"));
         let close_button = self.tab_close_button(ix);
-        let horizontal = Workspace::horizontal_tabs(cx);
+        // A pinned tab listed in the sidebar looks as the tabs there do, whatever the others are.
+        let aside = tabs.is_aside(ix);
+        let horizontal = Workspace::horizontal_tabs(cx) && !aside;
         // Tabs on top: the close button sits over the end of the tab and takes its room from the
         // title only where it shows (the active tab, the one under the pointer), so the other
         // titles keep it (#533). The title doesn't move, its end is cut sooner.
@@ -615,15 +618,20 @@ impl Sidebar {
             // The active tab shares the paper surface with the list.
             .when(active, |d| {
                 // Drawn by the tab once its highlight has travelled here (#605).
-                let glide = &self.tabs_glide[usize::from(tabs.beside.is_some_and(|b| b < ix))];
+                let glide = if aside {
+                    &self.pins_glide
+                } else {
+                    &self.tabs_glide[usize::from(tabs.beside.is_some_and(|b| b < ix))]
+                };
                 d.when(!glide.moving(), |d| d.child(here_layer()))
                     .child(glide.mark(here_look()))
                     .text_color(theme::text())
             })
             // The tab the other side shows, the same way, quieter: it isn't the one in use.
             .when(beside, |d| {
-                let glide = &self.tabs_glide[usize::from(tabs.active < ix)];
-                d.when(!glide.moving(), |d| {
+                // The sidebar's own highlight is the active tab's: this one just shows.
+                let glide = (!aside).then(|| &self.tabs_glide[usize::from(tabs.active < ix)]);
+                d.when(!glide.is_some_and(crate::motion::Glide::moving), |d| {
                     d.child(
                         div()
                             .absolute()
@@ -632,7 +640,7 @@ impl Sidebar {
                             .bg(beside_look().fill),
                     )
                 })
-                .child(glide.mark(beside_look()))
+                .children(glide.map(|glide| glide.mark(beside_look())))
                 .text_color(theme::text())
             })
             // Asked for again in the background (middle click): fades out from the accent color.
@@ -761,7 +769,11 @@ impl Sidebar {
                     .child(close_button),
             )
         };
-        let last = ix + 1 >= tabs.rows.len();
+        let last = if aside {
+            !(ix + 1..tabs.rows.len()).any(|ix| tabs.is_aside(ix))
+        } else {
+            ix + 1 >= tabs.rows.len()
+        };
         let last_pinned = tab.pinned && tabs.rows.get(ix + 1).is_none_or(|t| !t.pinned);
         let shell = self.tab_drag_shell(ix, row);
         let shell = if horizontal {
@@ -769,7 +781,7 @@ impl Sidebar {
         } else {
             self.with_gap(ix, tab.id, last, shell)
         };
-        if last_pinned && !horizontal && !last {
+        if last_pinned && !horizontal && !last && !aside {
             // A hairline under the pinned group sets it apart from the other tabs.
             div()
                 .flex()

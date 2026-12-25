@@ -36,8 +36,10 @@ impl Workspace {
         if self.page_title(tab.view().entity_id()).is_some() {
             return;
         }
-        // The box is drawn on the strip or in the full sidebar, so one of them has to show.
-        if !Self::horizontal_tabs(cx) && self.sidebar_is_rail() {
+        // The box is drawn on the strip or in the full sidebar, so the one the tab is in has to
+        // show.
+        let on_top = Self::horizontal_tabs(cx) && self.on_strip(ix);
+        if !on_top && self.sidebar_is_rail() {
             return;
         }
         let id = tab.id;
