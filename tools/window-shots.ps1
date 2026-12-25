@@ -54,10 +54,10 @@ public static class W {
 
 # A profile of its own, so nothing of a real one is read or written.
 $profileDir = Join-Path $env:RUNNER_TEMP 'arke-profile'
-New-Item -ItemType Directory -Force "$profileDir\Roaming\Arke", "$profileDir\Local" | Out-Null
+New-Item -ItemType Directory -Force "$profileDir\Roaming\Arke-nai", "$profileDir\Local" | Out-Null
 $settings = @{ whats_new_auto = $false; keep_running = $false; update_auto = $false; open_folders_in_arke = $false
   welcome_seen = $true; theme = $Theme; window = @{ x = 120; y = 120; width = 900; height = 560; maximized = $false } }
-[IO.File]::WriteAllText("$profileDir\Roaming\Arke\settings.json", ($settings | ConvertTo-Json -Depth 4))
+[IO.File]::WriteAllText("$profileDir\Roaming\Arke-nai\settings.json", ($settings | ConvertTo-Json -Depth 4))
 $env:APPDATA = "$profileDir\Roaming"; $env:LOCALAPPDATA = "$profileDir\Local"
 $env:ARKE_NO_FOLDER_HANDLER = '1'; $env:ARKE_UNINSTALL_SANDBOX = '1'
 
@@ -96,5 +96,5 @@ $screen = New-Object Drawing.Bitmap 1280, 900; $g = [Drawing.Graphics]::FromImag
 $g.CopyFromScreen(0, 0, 0, 0, $screen.Size); $screen.Save("$out\screen.png"); $g.Dispose(); $screen.Dispose()
 Stop-Process -Id $notepad.Id -Force -ErrorAction SilentlyContinue
 Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
-Copy-Item "$profileDir\Local\Arke\arke.log" $out -ErrorAction SilentlyContinue
+Copy-Item "$profileDir\Local\Arke-nai\arke.log" $out -ErrorAction SilentlyContinue
 Log 'done'

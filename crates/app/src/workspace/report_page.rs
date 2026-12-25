@@ -42,8 +42,9 @@ const LOG_BYTES: usize = 128 * 1024;
 /// 65,536; the rest is for the form's other fields and what the reporter writes.
 const MAX_PASTE: usize = 55_000;
 
-/// Where a report can also be sent, for people without a GitHub account.
-const SUPPORT_EMAIL: &str = "service@koimsurai.com";
+/// Where a report can also be sent, for people without a GitHub account. None: this fork has no
+/// address of its own, and the original Arke's is not for its problems.
+const SUPPORT_EMAIL: Option<&str> = None;
 
 /// Result of the last action, shown in the card: a message or the error text.
 #[derive(Clone, Default)]
@@ -698,11 +699,14 @@ impl Workspace {
 
     /// Copies [`SUPPORT_EMAIL`] to the clipboard.
     fn copy_support_email(&mut self, cx: &mut Context<Self>) {
+        let Some(address) = SUPPORT_EMAIL else {
+            return;
+        };
         let shell = Arc::clone(&self.active_view().read(cx).services.shell);
         let (tx, rx) = flume::bounded::<Result<String, ReportError>>(1);
         crate::explorer::spawn_thread("report-email", move || {
             let result = shell
-                .set_clipboard_text(SUPPORT_EMAIL)
+                .set_clipboard_text(address)
                 .map(|()| t!("report.email_copied").into_owned())
                 .map_err(ReportError::from);
             let _ = tx.send(result);
@@ -841,25 +845,27 @@ pub(super) fn report_card(
             }),
         ));
     }
-    let email = div()
-        .flex()
-        .flex_wrap()
-        .items_center()
-        .gap(theme::s_8())
-        .child(
-            div()
-                .text_size(theme::fs_12())
-                .text_color(theme::text_subtle())
-                .child(t!("report.email", address = SUPPORT_EMAIL).into_owned()),
-        )
-        .child(button(
-            "report-email-copy",
-            t!("menu.copy"),
-            false,
-            cx.listener(|_, _: &gpui::ClickEvent, _, cx| {
-                cx.emit(SettingsEvent::Report(ReportAction::CopyEmail));
-            }),
-        ));
+    let email = SUPPORT_EMAIL.map(|address| {
+        div()
+            .flex()
+            .flex_wrap()
+            .items_center()
+            .gap(theme::s_8())
+            .child(
+                div()
+                    .text_size(theme::fs_12())
+                    .text_color(theme::text_subtle())
+                    .child(t!("report.email", address = address).into_owned()),
+            )
+            .child(button(
+                "report-email-copy",
+                t!("menu.copy"),
+                false,
+                cx.listener(|_, _: &gpui::ClickEvent, _, cx| {
+                    cx.emit(SettingsEvent::Report(ReportAction::CopyEmail));
+                }),
+            ))
+    });
     let d = draft(cx);
     // Prepared when the card is first opened; Refresh picks up newer log lines.
     if open && d.text.is_none() && !d.loading {
@@ -946,7 +952,7 @@ pub(super) fn report_card(
             Rc::clone(scrollbar),
         ))
         .child(actions)
-        .child(email)
+        .children(email)
         .children(note.map(|note| {
             let (icon, color, text) = match note {
                 Ok(text) => (Icon::Check, theme::signal(), text),

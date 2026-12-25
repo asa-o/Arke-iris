@@ -19,7 +19,7 @@ BEGIN
       VALUE "FileVersion", "@VERSION@"
       VALUE "InternalName", "arke-nai"
       VALUE "OriginalFilename", "arke-nai.exe"
-      VALUE "ProductName", "Arke"
+      VALUE "ProductName", "Arke-nai"
       VALUE "ProductVersion", "@VERSION@"
     END
   END

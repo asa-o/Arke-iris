@@ -1138,8 +1138,8 @@ fn system_portable() -> Arc<dyn arke_remote::mtp::Portable> {
     system
 }
 
-/// The app's remote hub: host keys in `%APPDATA%\Arke\known_hosts`, downloads
-/// under `%TEMP%\Arke\remote`, passwords in Credential Manager. Applies the saved locations' key
+/// The app's remote hub: host keys in `%APPDATA%\Arke-nai\known_hosts`, downloads
+/// under `%TEMP%\Arke-nai\remote`, passwords in Credential Manager. Applies the saved locations' key
 /// files. Touches no network.
 pub(crate) fn start(
     store: &gpui::Entity<crate::settings::SettingsStore>,

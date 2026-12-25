@@ -98,11 +98,11 @@ if ($CheckDesktop) {
 # ---- 2. Start Arke on a throwaway profile ----
 $profileDir = Join-Path $env:RUNNER_TEMP "arke-profile-$Page"
 Remove-Item $profileDir -Recurse -Force -ErrorAction SilentlyContinue
-New-Item -ItemType Directory -Force "$profileDir\Roaming\Arke", "$profileDir\Local" | Out-Null
+New-Item -ItemType Directory -Force "$profileDir\Roaming\Arke-nai", "$profileDir\Local" | Out-Null
 $settings = @{ whats_new_auto = $false; keep_running = $false; update_auto = $false; open_folders_in_arke = $false
   welcome_seen = $true; theme = 'light'; start_location = 'home_page'
   window = @{ x = 60; y = 60; width = 1100; height = 700; maximized = $false } }
-[IO.File]::WriteAllText("$profileDir\Roaming\Arke\settings.json", ($settings | ConvertTo-Json -Depth 4))
+[IO.File]::WriteAllText("$profileDir\Roaming\Arke-nai\settings.json", ($settings | ConvertTo-Json -Depth 4))
 $env:APPDATA = "$profileDir\Roaming"; $env:LOCALAPPDATA = "$profileDir\Local"
 $env:ARKE_NO_FOLDER_HANDLER = '1'; $env:ARKE_UNINSTALL_SANDBOX = '1'; $env:ARKE_NO_TRAY = '1'
 
@@ -247,7 +247,7 @@ if (-not $cycle -and $walkFail.Count -eq 0) { $walkFail.Add("focus never came ba
 
 # ---- 5. Report ----
 Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
-Copy-Item "$profileDir\Local\Arke\arke.log" $out -ErrorAction SilentlyContinue
+Copy-Item "$profileDir\Local\Arke-nai\arke.log" $out -ErrorAction SilentlyContinue
 
 $grouped = @($findings | Group-Object Rule, Type, Name, Class | ForEach-Object {
   $f = $_.Group[0]

@@ -22,6 +22,8 @@ JSON format, reachable two ways.
   different class (`ArkeWindow.Popup`), so a search for `ArkeWindow` never finds one.
 - Windows are in Windows' Z-order. The Arke window used last is the frontmost `ArkeWindow`
   (`WinExist("ahk_class ArkeWindow")` in AutoHotkey, `FindWindow(L"ArkeWindow", NULL)` in C).
+- The original Arke's windows have the same class. Where both run, look at the program too: in
+  AutoHotkey, `WinExist("ahk_class ArkeWindow ahk_exe arke-nai.exe")`.
 
 ## Two channels, the same JSON
 
