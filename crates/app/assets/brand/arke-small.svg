@@ -8,9 +8,12 @@
   <path d="M10 22 V11 Q10 9.5 10.3 8.5 Q9 3 11.5 2.2 Q13.5 1.8 16 4.6 H22 Q24.5 1.8 26.5 2.2 Q29 3 27.7 8.5 Q28 9.5 28 11 V22 Z" fill="#D9B282"/>
   <!-- pale muzzle and cheeks -->
   <path d="M10 14 H14 V13.5 H16 V11.5 Q17 10.5 19 10.5 Q21 10.5 22 11.5 V13.5 H24 V14 H28 V22 H10 Z" fill="#FBF4E6"/>
-  <!-- eyes and nose -->
-  <rect x="14" y="10" width="2" height="3" rx="0.7" fill="#2A211C"/>
-  <rect x="22" y="10" width="2" height="3" rx="0.7" fill="#2A211C"/>
+  <!-- eyes, their whites showing only on the outer side: all around, they looked like goggles -->
+  <rect x="13" y="10" width="3" height="3" rx="0.8" fill="#FFFDF6"/>
+  <rect x="22" y="10" width="3" height="3" rx="0.8" fill="#FFFDF6"/>
+  <rect x="14" y="10" width="2" height="2.6" rx="0.7" fill="#2A211C"/>
+  <rect x="22" y="10" width="2" height="2.6" rx="0.7" fill="#2A211C"/>
+  <!-- nose -->
   <rect x="18" y="12" width="2" height="2" rx="0.5" fill="#2A211C"/>
   <!-- folder front with its band -->
   <path d="M2 19 Q2 18 3 18 H29 Q30 18 30 19 V25 Q30 28 27 28 H5 Q2 28 2 25 Z" fill="#DBB04A"/>
