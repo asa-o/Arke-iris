@@ -1,26 +1,22 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
-  <defs>
-    <path id="body" d="M1.5 12.5 Q1.5 11 3 11 H26 Q27.5 11 27.5 12.5 V27.5 Q27.5 29 26 29 H3 Q1.5 29 1.5 27.5 Z"/>
-    <!-- The wing's tips 10% lower, as in the large logo, so the drawing can sit higher (#1012) -->
-    <path id="wing" transform="translate(0 29) scale(1 0.9) translate(0 -29)" d="M11.5 29 C14 21 19.5 12.5 30.5 3 C30.6 7.6 29.6 10.4 26.6 12.6 L31 12.6 C30.4 16.4 29.2 18.4 27.5 19.4 V27.5 Q27.5 29 26 29 Z"/>
-    <clipPath id="bodyClip"><use href="#body"/></clipPath>
-  </defs>
-  <!-- Placed so the visual mass sits where File Explorer's folder icon's does, about 0.6 px below
-       the center at 24 px: drawn lower, it read as a step lower than the taskbar's other icons
-       (#1012). -->
-  <g transform="translate(1.2 -2) translate(16 16) scale(0.95) translate(-16 -16)">
-  <g transform="matrix(1.0508 0 0 1.1692 -1.0763 -2.7077)">
+  <!-- The puppy looks straight ahead here, without brows and mouth: tilted or with them, its face
+       blurred at these sizes. Eyes, nose, paws and band sit on even units, which are whole pixels
+       at 16 px. -->
   <!-- folder back + tab -->
-  <path d="M1.5 8.5 Q1.5 7 3 7 H10.5 Q11.3 7 11.8 7.7 L13.2 9.6 H26 Q27.5 9.6 27.5 11 V15 H1.5 Z" fill="#8C301B"/>
-  <!-- folder front, with a light top edge so it separates from the tab -->
-  <use href="#body" fill="#CF5A3D"/>
-  <g clip-path="url(#bodyClip)">
-    <rect x="0" y="11" width="32" height="1" fill="#E98260"/>
-    <!-- wing shadow on the folder -->
-    <use href="#wing" fill="#5E1E0E" fill-opacity="0.6" transform="translate(-1.3 0.6)"/>
-  </g>
-  <!-- wing: a step deeper than the large logo's tip, so it doesn't fade into a light taskbar -->
-  <use href="#wing" fill="#F39A65"/>
-</g>
-</g>
+  <path d="M2 10 Q2 7 5 7 H7 Q8.2 7 9 8 L10.2 9.6 H27 Q30 9.6 30 12.6 V24 H2 Z" fill="#33694A"/>
+  <!-- head with ears -->
+  <path d="M10 22 V11 Q10 9.5 10.3 8.5 Q9 3 11.5 2.2 Q13.5 1.8 16 4.6 H22 Q24.5 1.8 26.5 2.2 Q29 3 27.7 8.5 Q28 9.5 28 11 V22 Z" fill="#D9B282"/>
+  <!-- pale muzzle and cheeks -->
+  <path d="M10 14 H14 V13.5 H16 V11.5 Q17 10.5 19 10.5 Q21 10.5 22 11.5 V13.5 H24 V14 H28 V22 H10 Z" fill="#FBF4E6"/>
+  <!-- eyes and nose -->
+  <rect x="14" y="10" width="2" height="3" rx="0.7" fill="#2A211C"/>
+  <rect x="22" y="10" width="2" height="3" rx="0.7" fill="#2A211C"/>
+  <rect x="18" y="12" width="2" height="2" rx="0.5" fill="#2A211C"/>
+  <!-- folder front with its band -->
+  <path d="M2 19 Q2 18 3 18 H29 Q30 18 30 19 V25 Q30 28 27 28 H5 Q2 28 2 25 Z" fill="#DBB04A"/>
+  <rect x="2" y="22" width="28" height="2" fill="#A5443A"/>
+  <rect x="2" y="24" width="28" height="2" fill="#33694A"/>
+  <!-- paws over the folder's edge -->
+  <rect x="12" y="16" width="4" height="4" rx="1.8" fill="#FBF4E6"/>
+  <rect x="22" y="16" width="4" height="4" rx="1.8" fill="#FBF4E6"/>
 </svg>
