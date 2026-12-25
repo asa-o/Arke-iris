@@ -260,6 +260,33 @@ pub(crate) fn follow_takeover_setting(
         .detach();
 }
 
+/// "Open and Save dialogs go to Arke's folder": while the setting is on, watch for another
+/// program's file dialog that comes back to the front after Arke was used, and take it to the
+/// folder Arke shows (`platform/src/windows/file_dialog.rs`). Every Arke watches for its own
+/// windows, whether it stays in the background or not.
+pub(crate) fn follow_file_dialogs(store: &gpui::Entity<settings::SettingsStore>, cx: &mut App) {
+    use crate::platform::file_dialog::Watcher;
+    let watcher: std::cell::RefCell<Option<Watcher>> = std::cell::RefCell::default();
+    let apply = move |store: &settings::SettingsStore| {
+        // Before settings load the values are defaults.
+        if !store.loaded {
+            return;
+        }
+        let wanted = store.settings.dialogs_follow_arke;
+        let mut watcher = watcher.borrow_mut();
+        if wanted && watcher.is_none() {
+            // Asked on the watcher's thread: the folder is what the window last drew.
+            *watcher = Watcher::start(Box::new(crate::api::folder_in));
+        } else if !wanted {
+            *watcher = None;
+        }
+    };
+    // Settings may already be loaded; the observer only hears later changes.
+    apply(store.read(cx));
+    cx.observe(store, move |store, cx| apply(store.read(cx)))
+        .detach();
+}
+
 /// "Win+E opens Arke too" on PCs where Windows sends Win+E straight to File Explorer instead of
 /// asking the registration (`platform/src/windows/e_hook.rs`, #34): while the setting is on and Arke stays in the
 /// background, a keyboard hook takes Win+E there. Everywhere else the registration does the job and

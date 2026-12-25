@@ -1467,6 +1467,16 @@ pub(super) static ROWS: &[Row] = &[
     .windows()
     .holds(on_off!(start_menu)),
     Row::new(
+        (P::Integration, G::Programs, 5),
+        "dialogs-follow",
+        "settings.dialogs_follow",
+        files::dialogs_follow,
+    )
+    .words(&["quick switch", "listary", "open dialog", "save as"])
+    // Other systems' dialogs can't be driven from outside.
+    .when(|_| cfg!(windows))
+    .holds(on_off!(dialogs_follow_arke)),
+    Row::new(
         (P::Integration, G::Programs, 10),
         "external-preview",
         "settings.external_preview",

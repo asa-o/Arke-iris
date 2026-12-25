@@ -27,6 +27,9 @@ won't replace the Open and Save dialogs of other apps: those dialogs run inside 
 has no supported way to swap them for another program. Every tool that does it registers its own DLL
 in place of the system one, and security software treats that as hijacking.
 
+**Instead:** a dialog you leave for Arke goes to the folder Arke shows when you come back to it
+([how](system-changes.md#other-apps-file-dialogs)), without any code in the other app.
+
 If that ever changes for the dialogs, it will be an option that is off until you turn it on.
 [Where it stands](https://github.com/Koimsurai/Arke/discussions/1288) has the details and what you can
 do today.

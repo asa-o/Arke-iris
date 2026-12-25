@@ -258,6 +258,23 @@ pub(crate) mod takeover {
     }
 }
 
+/// "Open and Save dialogs go to Arke's folder": other programs' dialogs can't be driven here.
+pub(crate) mod file_dialog {
+    use std::path::PathBuf;
+
+    /// The watch for a dialog coming back to the front: there is none.
+    pub(crate) enum Watcher {}
+
+    impl Watcher {
+        /// Never starts: there is no dialog to take to a folder.
+        pub(crate) fn start(
+            _folder_of: Box<dyn Fn(isize) -> Option<PathBuf> + Send>,
+        ) -> Option<Self> {
+            None
+        }
+    }
+}
+
 /// The notification area icon: not made here, so there is nothing to show or update.
 pub(crate) mod tray {
     use crate::platform::tray::TrayCommand;

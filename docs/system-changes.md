@@ -90,6 +90,16 @@ it again. The same Windows change sends the taskbar's File Explorer icon straigh
 which Arke does not work around: Settings › Integration says so under the setting, and the way to
 have the icon open Arke is to unpin File Explorer from the taskbar and pin Arke instead.
 
+## Other apps' file dialogs
+
+With "Open and Save dialogs go to Arke's folder" on (Settings › Integration), Arke asks Windows to be
+told which window comes to the front. When that is a dialog you left for Arke, Arke types the folder
+it shows into the dialog's address bar, as you would; in dialogs from before Windows Vista, which have
+none, into the name box, which gets its text back. Nothing is opened, saved or chosen by it. It only
+sends the dialog ordinary window messages: no code is loaded into other programs, no file or registry
+value is changed, and no keys are read. The log gets one line for each dialog, with the program's file
+name and not the folder.
+
 ## Folders you have no permission to open
 
 A folder whose permissions refuse your account says so, with **Get access permanently…**, as File

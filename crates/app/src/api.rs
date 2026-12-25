@@ -1479,6 +1479,29 @@ pub(crate) fn snapshot(order: Option<&[isize]>) -> Snapshot {
     Snapshot { windows }
 }
 
+/// The folder on disk the workspace window `hwnd` shows, in the pane used last: the one another
+/// program's file dialog goes to (`platform/src/windows/file_dialog.rs`). While results of a search
+/// are shown it is the folder searched. `None` for Home, a server, an archive or a page, which a
+/// dialog has no path for, and for a window that isn't open. Asked from any thread.
+pub(crate) fn folder_in(hwnd: isize) -> Option<PathBuf> {
+    let snapshot = snapshot(Some(&[hwnd]));
+    folder_shown(snapshot.windows.first()?)
+}
+
+fn folder_shown(window: &WindowState) -> Option<PathBuf> {
+    match &window.active_pane()?.location {
+        Location::Folder(path) => Some(path.clone()),
+        Location::Search { path, .. } => path
+            .clone()
+            .filter(|path| matches!(site_of(path), Site::Disk)),
+        Location::Remote(_)
+        | Location::Archive { .. }
+        | Location::Home
+        | Location::RecycleBin
+        | Location::Other => None,
+    }
+}
+
 // ─── Command line
 
 /// Writes a reply to the launching terminal (or wherever stdout goes) and returns the exit code:
@@ -1826,6 +1849,61 @@ mod tests {
         assert!(!is_error(&answer.reply));
         assert!(is_error(&error_reply(&bad("x"))));
         assert!(is_error(b"garbage"));
+    }
+
+    /// A file dialog goes to the folder of the pane used last, and nowhere for what is no folder
+    /// on disk.
+    #[test]
+    fn a_dialog_goes_to_the_folder_of_the_active_pane() {
+        let pane = |location: Location| PaneState {
+            location,
+            selection: Vec::new(),
+            rename: None,
+        };
+        let window = |location: Location| WindowState {
+            hwnd: 0x10,
+            tabs: vec![
+                TabState {
+                    panes: vec![pane(Location::Folder(PathBuf::from(r"C:\other tab")))],
+                    active_pane: 0,
+                    beside: false,
+                },
+                TabState {
+                    panes: vec![
+                        pane(Location::Folder(PathBuf::from(r"C:\other side"))),
+                        pane(location),
+                    ],
+                    active_pane: 1,
+                    beside: false,
+                },
+            ],
+            active_tab: 1,
+        };
+        let work = PathBuf::from(r"C:\work");
+        let folder = window(Location::Folder(work.clone()));
+        assert_eq!(folder_shown(&folder), Some(work.clone()));
+        let searched = window(Location::Search {
+            path: Some(work.clone()),
+            query: "report".into(),
+        });
+        assert_eq!(folder_shown(&searched), Some(work));
+        for nowhere in [
+            Location::Home,
+            Location::RecycleBin,
+            Location::Other,
+            Location::Remote("sftp://me@nas/".into()),
+            Location::Search {
+                path: None,
+                query: "report".into(),
+            },
+            Location::Archive {
+                file: PathBuf::from(r"C:\work\pack.zip"),
+                inside: String::new(),
+            },
+        ] {
+            assert_eq!(folder_shown(&window(nowhere.clone())), None, "{nowhere:?}");
+        }
+        assert_eq!(folder_in(0x7FFF_0001), None, "no such window");
     }
 
     #[test]
