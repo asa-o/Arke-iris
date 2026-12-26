@@ -31,8 +31,8 @@ pub(super) struct Oid {
 }
 
 /// How long the two kinds are.
-const SHA1: usize = 20;
-const SHA256: usize = 32;
+pub(super) const SHA1: usize = 20;
+pub(super) const SHA256: usize = 32;
 
 impl Oid {
     pub(super) fn from_bytes(id: &[u8]) -> Option<Self> {
@@ -130,7 +130,7 @@ pub(super) fn records(
 }
 
 /// A value of the repository's own settings: `key` under `[section]`, both in lowercase.
-fn setting(config: &str, section: &str, key: &str) -> Option<String> {
+pub(super) fn setting(config: &str, section: &str, key: &str) -> Option<String> {
     let mut here = false;
     let mut found = None;
     for line in config.lines().map(str::trim) {
@@ -540,14 +540,14 @@ impl Reading<'_, '_> {
 
 /// The last commit of the branch a working copy is on.
 #[derive(Clone, Copy)]
-enum Last {
+pub(super) enum Last {
     /// The branch has none yet.
     None,
     Commit(Oid),
 }
 
 /// The last commit of the branch the working copy at `root` is on, unless it can't be told.
-fn last_commit(
+pub(super) fn last_commit(
     fs: &dyn Fs,
     root: &Path,
     records: &Path,

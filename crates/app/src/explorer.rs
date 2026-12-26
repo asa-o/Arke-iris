@@ -276,6 +276,9 @@ actions!(
         /// Folds the preview pane's details away or brings them back, as the button over them
         /// does (no key by default, #180).
         TogglePreviewDetails,
+        /// Shows the Git history in the preview pane or the preview again, as the switch over them
+        /// does (no key by default).
+        TogglePreviewHistory,
         /// Collapses every group of the list, as a group header's menu does (no key by default,
         /// #489).
         CollapseAllGroups,
@@ -1331,6 +1334,11 @@ pub(crate) struct Explorer {
     /// The preview pane and Quick Look: the item they show, its reads, scrolling, zoom and video
     /// (an entity of its own, `preview/pane.rs`, which redraws on its own when a read lands).
     pub(crate) preview: Entity<preview::PreviewPane>,
+    /// The history of the Git working copy the folder is in, which the side preview can show
+    /// (an entity of its own, `preview/git_history.rs`).
+    pub(crate) git_history: Entity<preview::HistoryPane>,
+    /// The folder has a history, and whether the side preview shows it.
+    pub(crate) git_history_on: Option<bool>,
     /// The preview pane's edge, which this pane drags (`preview.rs` keeps it).
     preview_edge: preview::PaneEdge,
     /// Cloud sync states of the current folder (`explorer/cloud.rs`).
@@ -1593,8 +1601,12 @@ impl Explorer {
         let folder_views = crate::folder_views::FolderViewStore::global(cx);
         let preview =
             cx.new(|cx| preview::PreviewPane::new(services.clone(), events_tx.clone(), cx));
+        let git_history = cx.new(|_| preview::HistoryPane::new(services.clone()));
         let mut subscriptions = vec![
             cx.subscribe_in(&preview, window, Self::on_preview_event),
+            cx.subscribe(&git_history, |_, _, _: &preview::HistoryFound, cx| {
+                cx.notify();
+            }),
             cx.observe(&media, |_, _, cx| cx.notify()),
             cx.observe(&settings, Self::on_settings_changed),
             cx.observe(&folder_views, Self::on_folder_views_changed),
@@ -1612,6 +1624,8 @@ impl Explorer {
             cx.observe_window_activation(window, |this, window, cx| {
                 if window.is_window_active() {
                     this.reread_version_marks(cx);
+                    this.git_history
+                        .update(cx, preview::HistoryPane::look_again);
                     this.ask_marks_again(cx);
                     this.look_for_tagged(cx);
                 } else {
@@ -1754,6 +1768,8 @@ impl Explorer {
             asked_sizes: asked_sizes::AskedSizes::default(),
             sel_totals: selection_totals::TotalsCache::default(),
             preview,
+            git_history,
+            git_history_on: None,
             preview_edge: preview::PaneEdge::default(),
             cloud: cloud::CloudStates::default(),
             version_marks: version_marks::VersionMarks::default(),

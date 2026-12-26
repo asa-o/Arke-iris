@@ -433,6 +433,7 @@ impl Explorer {
             .on_action(cx.listener(Self::unless_asking(Self::toggle_hidden)))
             .on_action(cx.listener(Self::unless_asking(Self::toggle_extensions)))
             .on_action(cx.listener(Self::unless_asking(Self::toggle_preview_details)))
+            .on_action(cx.listener(Self::unless_asking(Self::toggle_preview_history)))
             .on_action(cx.listener(Self::unless_asking(Self::collapse_all_groups_action)))
             .on_action(cx.listener(Self::unless_asking(Self::expand_all_groups_action)))
             .on_action(cx.listener(Self::unless_asking(Self::fit_columns)))
