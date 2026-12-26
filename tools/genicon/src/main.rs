@@ -17,6 +17,9 @@
 //! - `packaging/linux/icons/arke-<size>.png`: the Linux tarball's and packages' icons
 //!
 //! The outputs are committed; rerun only after changing the SVGs.
+//!
+//! `crates/app/assets/brand/akita/` keeps the icon used before, an Akita puppy in a yellow folder;
+//! nothing reads it. To have it back, copy its SVGs over `arke.svg` and `arke-small.svg`.
 
 #![expect(
     clippy::print_stdout,

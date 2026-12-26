@@ -38,7 +38,7 @@ pub(crate) fn drawn_mark(size: gpui::Pixels) -> impl IntoElement {
 }
 
 /// About page mark, shown next to the app name and version. 62 px: the drawing sits within its
-/// canvas with room around it so that it is centered on the taskbar (#1012), its box 82×79 of 96.
+/// canvas with room around it so that it is centered on the taskbar (#1012), its box 81×65 of 96.
 pub(crate) fn about_mark() -> AnyElement {
     img(LARGE.clone())
         .size(crate::theme::scaled_px(62.))
