@@ -5,7 +5,7 @@
 //! Installs and removes the service. Needs admin; Arke launches it through a UAC prompt.
 //!
 //! Safeguards:
-//! - The binary is copied to `%ProgramFiles%\Arke-nai` (admin-writable only) and the service points
+//! - The binary is copied to `%ProgramFiles%\Iris` (admin-writable only) and the service points
 //!   at that copy. A SYSTEM service running from a user-writable path could be swapped out for
 //!   privilege escalation.
 //! - Demand start only (not at boot); it exits on its own when idle.
@@ -37,10 +37,10 @@ use windows::Win32::System::Threading::{OpenProcess, PROCESS_SYNCHRONIZE, WaitFo
 use windows::Win32::UI::Shell::{FOLDERID_ProgramFiles, KNOWN_FOLDER_FLAG, SHGetKnownFolderPath};
 use windows::core::{Owned, PCWSTR, PWSTR};
 
-const DISPLAY_NAME: &str = "Arke-nai Index";
-const DESCRIPTION: &str = "Lets Arke-nai see file changes on NTFS drives instantly, including \
+const DISPLAY_NAME: &str = "Iris Index";
+const DESCRIPTION: &str = "Lets Iris see file changes on NTFS drives instantly, including \
     changes made while it was closed (reads the change journal; never reads file contents). \
-    Installed only when you choose it in Arke-nai; remove it there.";
+    Installed only when you choose it in Iris; remove it there.";
 
 /// A service or service control manager handle, closed when dropped.
 struct Handle(Owned<SC_HANDLE>);
@@ -184,7 +184,7 @@ pub(crate) enum InstallError {
     },
 }
 
-/// `%ProgramFiles%\Arke-nai\arke-nai-indexd.exe`. The location comes from the system, not environment
+/// `%ProgramFiles%\Iris\iris-indexd.exe`. The location comes from the system, not environment
 /// variables: users can change those and point a SYSTEM service at their own folder.
 pub(crate) fn install_path() -> Option<PathBuf> {
     // SAFETY: the string is allocated by the system and freed with CoTaskMemFree below.
@@ -197,7 +197,7 @@ pub(crate) fn install_path() -> Option<PathBuf> {
     Some(
         PathBuf::from(dir?)
             .join(arke_core::identity::APP_NAME)
-            .join("arke-nai-indexd.exe"),
+            .join("iris-indexd.exe"),
     )
 }
 
@@ -349,7 +349,7 @@ pub(crate) fn parse_allowed(command: &str) -> Vec<String> {
 }
 
 pub(crate) fn command_line(exe: &Path, allowed: &[String]) -> String {
-    // Single exe: `"...\arke-nai-indexd.exe" --indexd run ...` (that file is a copy of arke-nai.exe).
+    // Single exe: `"...\iris-indexd.exe" --indexd run ...` (that file is a copy of iris.exe).
     let mut cmd = match crate::cli::prefix() {
         Some(prefix) => format!("\"{}\" {prefix} run", exe.display()),
         None => format!("\"{}\" run", exe.display()),
@@ -551,7 +551,7 @@ mod tests {
         use std::os::windows::fs::OpenOptionsExt;
         let tmp_dir = tempfile::tempdir().unwrap();
         let dir = tmp_dir.path().to_path_buf();
-        let target = dir.join("arke-nai-indexd.exe");
+        let target = dir.join("iris-indexd.exe");
         let source = dir.join("new.exe");
         std::fs::write(&target, b"old").unwrap();
         std::fs::write(&source, b"new").unwrap();
@@ -581,13 +581,11 @@ mod tests {
 
     #[test]
     fn command_line_round_trips_the_allowed_users() {
-        let exe = Path::new(r"C:\Program Files\Arke-nai\arke-nai-indexd.exe");
+        let exe = Path::new(r"C:\Program Files\Iris\iris-indexd.exe");
         let cmd = command_line(exe, &[ME.into(), YOU.into()]);
         assert_eq!(
             cmd,
-            format!(
-                r#""C:\Program Files\Arke-nai\arke-nai-indexd.exe" run --allow {ME} --allow {YOU}"#
-            )
+            format!(r#""C:\Program Files\Iris\iris-indexd.exe" run --allow {ME} --allow {YOU}"#)
         );
         assert_eq!(parse_allowed(&cmd), [ME, YOU]);
         assert_eq!(
@@ -609,7 +607,7 @@ mod tests {
     #[test]
     fn installs_under_program_files() {
         let p = install_path().unwrap();
-        assert!(p.ends_with(r"Arke-nai\arke-nai-indexd.exe"));
+        assert!(p.ends_with(r"Iris\iris-indexd.exe"));
         assert!(p.starts_with(std::env::var("ProgramFiles").unwrap()));
     }
 }

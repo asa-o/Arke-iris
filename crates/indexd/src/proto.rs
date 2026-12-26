@@ -119,10 +119,10 @@ pub fn agreed(sent: &Request, reply: &Reply) -> Option<Agreed> {
 }
 /// Pipe the installed service listens on.
 #[cfg(windows)]
-pub const PIPE_NAME: &str = r"\\.\pipe\arke-nai-indexd";
+pub const PIPE_NAME: &str = r"\\.\pipe\iris-indexd";
 /// Windows service name (SCM).
 #[cfg(windows)]
-pub const SERVICE_NAME: &str = "ArkeNaiIndex";
+pub const SERVICE_NAME: &str = "IrisIndex";
 /// Socket the installed service listens on (systemd's `RuntimeDirectory`).
 #[cfg(target_os = "linux")]
 pub const SOCKET_PATH: &str = "/run/arke-indexd/socket";

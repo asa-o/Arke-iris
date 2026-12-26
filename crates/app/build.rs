@@ -22,6 +22,15 @@
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
+/// This app's name, for its texts: the file itself, as depending on all of `arke-core` here would
+/// build it twice.
+#[path = "../core/src/identity.rs"]
+#[expect(
+    unreachable_pub,
+    reason = "public in `arke-core`, where the file is from"
+)]
+mod identity;
+
 fn env_or(name: &str, default: impl FnOnce() -> String) -> String {
     println!("cargo:rerun-if-env-changed={name}");
     std::env::var(name)
@@ -101,7 +110,8 @@ fn pack_documents(root: &Path) {
 
 /// The interface texts of `locales/*.yml` for `texts.rs`: `keys.z` with every key, and for each
 /// language a file with its texts in the same order (U+0001 for one it doesn't have), listed in
-/// `languages.rs`. NUL separates them.
+/// `languages.rs`. NUL separates them. They say this app's name instead of Arke
+/// ([`identity::with_app_name`]).
 fn pack_interface_texts(manifest: &Path) {
     let dir = manifest.join("locales");
     println!("cargo:rerun-if-changed={}", dir.display());
@@ -124,10 +134,15 @@ fn pack_interface_texts(manifest: &Path) {
     let mut code = String::from("&[\n");
     for (language, texts) in &languages {
         let name = format!("{language}.z");
-        let mut texts = keys
+        let texts: Vec<String> = keys
             .iter()
-            .map(|key| texts.get(*key).map_or("\u{1}", String::as_str));
-        pack(&name, &joined(&mut texts));
+            .map(|key| {
+                texts
+                    .get(*key)
+                    .map_or_else(|| "\u{1}".to_owned(), |text| identity::with_app_name(text))
+            })
+            .collect();
+        pack(&name, &joined(&mut texts.iter().map(String::as_str)));
         let _ = writeln!(
             code,
             "    ({language:?}, include_bytes!(concat!(env!(\"OUT_DIR\"), \"/{name}\")) as &[u8]),"
@@ -273,9 +288,9 @@ fn delay_load() {
         return;
     }
     for dll in DELAY_LOADED {
-        println!("cargo:rustc-link-arg-bin=arke-nai=/DELAYLOAD:{dll}");
+        println!("cargo:rustc-link-arg-bin=iris=/DELAYLOAD:{dll}");
     }
-    println!("cargo:rustc-link-arg-bin=arke-nai=delayimp.lib");
+    println!("cargo:rustc-link-arg-bin=iris=delayimp.lib");
 }
 
 /// The checkout's git directory: `.git` itself, or in a linked worktree the folder its `.git` file

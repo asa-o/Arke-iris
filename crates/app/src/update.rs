@@ -7,10 +7,10 @@
 //!
 //! - Channels: stable sees stable only; RC sees RC and stable; nightly sees everything. Versions
 //!   compare by SemVer (`0.2.0-nightly.20261110` < `0.2.0-rc.1` < `0.2.0`).
-//! - Downloads go to `%LOCALAPPDATA%\Arke-nai\updates` and are installed only with a valid signature
+//! - Downloads go to `%LOCALAPPDATA%\Iris\updates` and are installed only with a valid signature
 //!   from Arke's update key (`update_sig.rs`); the notes shown about an update are signed too.
-//! - Swap: a running exe can be renamed on Windows, so `arke-nai.exe` -> `arke-nai.exe.old` and
-//!   the new one becomes `arke-nai.exe`, rolled back on failure. Then start the new one
+//! - Swap: a running exe can be renamed on Windows, so `iris.exe` -> `iris.exe.old` and
+//!   the new one becomes `iris.exe`, rolled back on failure. Then start the new one
 //!   (`--after-update <old pid>`, which waits for this process to exit before taking over
 //!   residency) and exit; `.old` is deleted on next start.
 //! - Linux: the release has a tarball per architecture (`packaging/linux/bundle.sh`); the program
@@ -158,8 +158,8 @@ pub(crate) struct Release {
     pub(crate) page: String,
 }
 
-/// Suffix of this build's release asset: `arke-nai-<version>.exe` is x64,
-/// `arke-nai-<version>-arm64.exe` is ARM64 (the names `cargo xtask build` gives them).
+/// Suffix of this build's release asset: `iris-<version>.exe` is x64,
+/// `iris-<version>-arm64.exe` is ARM64 (the names `cargo xtask build` gives them).
 pub(crate) const ARCH_SUFFIX: &str = if cfg!(target_arch = "aarch64") {
     "-arm64"
 } else {
@@ -173,7 +173,7 @@ fn asset_prefix(suffix: &str) -> &'static str {
     if suffix.ends_with(TARBALL_EXTENSION) {
         "arke-"
     } else {
-        "arke-nai-"
+        "iris-"
     }
 }
 
@@ -204,7 +204,7 @@ pub(crate) fn is_tarball(path: &Path) -> bool {
 }
 
 /// Added to the asset name for the installer (`installer/arke.iss`):
-/// `arke-nai-<version>-setup.exe`, `arke-nai-<version>-arm64-setup.exe`.
+/// `iris-<version>-setup.exe`, `iris-<version>-arm64-setup.exe`.
 const SETUP_SUFFIX: &str = "-setup";
 
 /// Pick from the GitHub releases list the newest one visible on this channel, newer than `current`,
@@ -318,7 +318,7 @@ pub(crate) fn check(channel: Channel) -> Result<Option<Release>, UpdateError> {
 
 /// Release asset name of the notes Arke shows about `version` (`cargo xtask publish` signs it).
 fn notes_asset(version: &str) -> String {
-    format!("arke-nai-{version}-notes.md")
+    format!("iris-{version}-notes.md")
 }
 
 /// `release` with the notes from the signed notes file instead of the release's text, which
@@ -506,8 +506,8 @@ fn asset_extension(name: &str) -> &'static str {
     }
 }
 
-/// Where `target` downloads to until it is complete: `arke-nai-0.5.0.part` for
-/// `arke-nai-0.5.0.exe`,
+/// Where `target` downloads to until it is complete: `iris-0.5.0.part` for
+/// `iris-0.5.0.exe`,
 /// `arke-0.5.0-linux-x86_64.part` for `arke-0.5.0-linux-x86_64.tar.gz`.
 fn part_path(target: &Path) -> PathBuf {
     let name = target
@@ -684,8 +684,8 @@ fn open_held(file: &Path) -> std::io::Result<std::fs::File> {
     options.open(file)
 }
 
-/// Replace the running exe (background thread): `arke-nai.exe` -> `arke-nai.exe.old`, the new one
-/// becomes `arke-nai.exe`. Returns the new exe's path.
+/// Replace the running exe (background thread): `iris.exe` -> `iris.exe.old`, the new one
+/// becomes `iris.exe`. Returns the new exe's path.
 pub(crate) fn install(new_exe: &Path) -> Result<PathBuf, UpdateError> {
     // The installer replaces the exe itself when it runs (`restart`), checked then.
     if is_setup(new_exe) {
@@ -1006,7 +1006,7 @@ pub(crate) fn downloaded_number<'a>(name: &'a str, suffix: &str) -> Option<&'a s
     let version = name
         .strip_prefix(asset_prefix(suffix))?
         .strip_suffix(suffix)?;
-    // `arke-nai-0.4.0-setup.exe` is no single exe of a version `0.4.0-setup`.
+    // `iris-0.4.0-setup.exe` is no single exe of a version `0.4.0-setup`.
     if version.ends_with(SETUP_SUFFIX) || version.ends_with("-arm64") {
         return None;
     }
@@ -1135,8 +1135,8 @@ impl PackageManager {
     /// Command that updates Arke through this package manager.
     pub(crate) const fn update_command(self) -> &'static str {
         match self {
-            Self::Scoop => "scoop update arke-nai",
-            Self::Winget => "winget upgrade asa-o.Arke-nai",
+            Self::Scoop => "scoop update iris",
+            Self::Winget => "winget upgrade asa-o.Iris",
             Self::Apt => "sudo apt install --only-upgrade arke",
             Self::Dnf => "sudo dnf upgrade arke",
             Self::Zypper => "sudo zypper update arke",
@@ -1155,8 +1155,8 @@ impl PackageManager {
     )]
     pub(crate) const fn uninstall_command(self) -> &'static str {
         match self {
-            Self::Scoop => "scoop uninstall arke-nai",
-            Self::Winget => "winget uninstall asa-o.Arke-nai",
+            Self::Scoop => "scoop uninstall iris",
+            Self::Winget => "winget uninstall asa-o.Iris",
             Self::Apt => "sudo apt remove arke",
             Self::Dnf => "sudo dnf remove arke",
             Self::Zypper => "sudo zypper remove arke",
@@ -2052,25 +2052,22 @@ mod tests {
             package_manager_for(Path::new(p), &roots)
         };
         assert_eq!(
-            pm(r"C:\Users\me\scoop\apps\arke\current\arke-nai.exe", &[]),
+            pm(r"C:\Users\me\scoop\apps\arke\current\iris.exe", &[]),
             Some(PackageManager::Scoop)
         );
         assert_eq!(
-            pm(r"D:\Tools\apps\arke\0.2.0\arke-nai.exe", &[r"D:\Tools\"]),
+            pm(r"D:\Tools\apps\arke\0.2.0\iris.exe", &[r"D:\Tools\"]),
             Some(PackageManager::Scoop)
         );
         assert_eq!(
             pm(
-                r"C:\Users\me\AppData\Local\Microsoft\WinGet\Packages\asa-o.Arke-nai_x\arke-nai.exe",
+                r"C:\Users\me\AppData\Local\Microsoft\WinGet\Packages\asa-o.Iris_x\iris.exe",
                 &[]
             ),
             Some(PackageManager::Winget)
         );
-        assert_eq!(
-            pm(r"C:\Users\me\Downloads\arke-nai.exe", &[r"D:\Tools"]),
-            None
-        );
-        assert_eq!(pm(r"D:\Tools-old\apps\arke-nai.exe", &[r"D:\Tools"]), None);
+        assert_eq!(pm(r"C:\Users\me\Downloads\iris.exe", &[r"D:\Tools"]), None);
+        assert_eq!(pm(r"D:\Tools-old\apps\iris.exe", &[r"D:\Tools"]), None);
     }
 
     fn v(s: &str) -> Version {
@@ -2113,14 +2110,14 @@ mod tests {
     fn picks_the_newest_release_the_channel_can_see() {
         let json = r#"[
           {"tag_name":"v0.3.0-nightly.20261112","draft":false,"body":"n","html_url":"p3",
-           "assets":[{"name":"arke-nai-0.3.0-nightly.20261112.exe","browser_download_url":"u3","size":3},
-                     {"name":"arke-nai-0.3.0-nightly.20261112.exe.sha256","browser_download_url":"s3"}]},
+           "assets":[{"name":"iris-0.3.0-nightly.20261112.exe","browser_download_url":"u3","size":3},
+                     {"name":"iris-0.3.0-nightly.20261112.exe.sha256","browser_download_url":"s3"}]},
           {"tag_name":"v0.2.0-rc.1","draft":false,"body":"r","html_url":"p2",
-           "assets":[{"name":"arke-nai-0.2.0-rc.1.exe","browser_download_url":"u2","size":2}]},
+           "assets":[{"name":"iris-0.2.0-rc.1.exe","browser_download_url":"u2","size":2}]},
           {"tag_name":"v0.2.0","draft":true,"body":"","html_url":"",
-           "assets":[{"name":"arke-nai-0.2.0.exe","browser_download_url":"x","size":1}]},
+           "assets":[{"name":"iris-0.2.0.exe","browser_download_url":"x","size":1}]},
           {"tag_name":"v0.1.5","draft":false,"body":"s","html_url":"p1",
-           "assets":[{"name":"arke-nai-0.1.5.exe","browser_download_url":"u1","size":1}]}
+           "assets":[{"name":"iris-0.1.5.exe","browser_download_url":"u1","size":1}]}
         ]"#;
         // The x64 exe's assets, whatever system the test runs on.
         let pick =
@@ -2172,14 +2169,14 @@ mod tests {
 
         let stable = pick_from_feed_for(&feed, "o/r", Channel::Stable, &current, ".exe").unwrap();
         assert_eq!(stable.version, "0.6.1");
-        assert_eq!(stable.exe_name, "arke-nai-0.6.1.exe");
+        assert_eq!(stable.exe_name, "iris-0.6.1.exe");
         assert_eq!(
             stable.exe_url,
-            "https://github.com/o/r/releases/download/v0.6.1/arke-nai-0.6.1.exe"
+            "https://github.com/o/r/releases/download/v0.6.1/iris-0.6.1.exe"
         );
         assert_eq!(
             stable.sha_url.as_deref(),
-            Some("https://github.com/o/r/releases/download/v0.6.1/arke-nai-0.6.1.exe.sha256")
+            Some("https://github.com/o/r/releases/download/v0.6.1/iris-0.6.1.exe.sha256")
         );
         assert_eq!(stable.page, "https://github.com/o/r/releases/tag/v0.6.1");
         assert_eq!(
@@ -2192,7 +2189,7 @@ mod tests {
         assert_eq!(rc.version, "0.6.2-rc.1");
         assert_eq!(
             rc.exe_url,
-            "https://github.com/o/r/releases/download/v0.6.2-rc.1/arke-nai-0.6.2-rc.1-arm64-setup.exe"
+            "https://github.com/o/r/releases/download/v0.6.2-rc.1/iris-0.6.2-rc.1-arm64-setup.exe"
         );
         // A tarball only where the page's download table links it: 0.6.1 shipped for Windows
         // alone, 0.6.2-rc.1 for Linux too.
@@ -2363,12 +2360,12 @@ mod tests {
     fn picks_the_exe_for_this_architecture() {
         let json = r#"[
           {"tag_name":"v0.3.0","draft":false,"body":"","html_url":"p",
-           "assets":[{"name":"arke-nai-0.3.0-arm64.exe","browser_download_url":"a","size":2},
-                     {"name":"arke-nai-0.3.0-arm64.exe.sha256","browser_download_url":"as"},
-                     {"name":"arke-nai-0.3.0.exe","browser_download_url":"x","size":1},
-                     {"name":"arke-nai-0.3.0.exe.sha256","browser_download_url":"xs"}]},
+           "assets":[{"name":"iris-0.3.0-arm64.exe","browser_download_url":"a","size":2},
+                     {"name":"iris-0.3.0-arm64.exe.sha256","browser_download_url":"as"},
+                     {"name":"iris-0.3.0.exe","browser_download_url":"x","size":1},
+                     {"name":"iris-0.3.0.exe.sha256","browser_download_url":"xs"}]},
           {"tag_name":"v0.2.0","draft":false,"body":"","html_url":"p",
-           "assets":[{"name":"arke-nai-0.2.0.exe","browser_download_url":"old","size":1}]}
+           "assets":[{"name":"iris-0.2.0.exe","browser_download_url":"old","size":1}]}
         ]"#;
         let current = v("0.1.0");
         let x64 = pick_for(json, Channel::Stable, &current, ".exe").unwrap();
@@ -2385,7 +2382,7 @@ mod tests {
         assert!(pick_for(json, Channel::Stable, &v("0.3.0"), "-arm64.exe").is_none());
         assert_eq!(
             pick_for(
-                &json.replace("arke-nai-0.3.0-arm64", "gone"),
+                &json.replace("iris-0.3.0-arm64", "gone"),
                 Channel::Stable,
                 &current,
                 "-arm64.exe"
@@ -2399,12 +2396,12 @@ mod tests {
     fn an_installed_copy_updates_through_the_installer() {
         let json = r#"[
           {"tag_name":"v0.4.0","draft":false,"body":"","html_url":"p",
-           "assets":[{"name":"arke-nai-0.4.0.exe","browser_download_url":"x","size":1},
-                     {"name":"arke-nai-0.4.0-setup.exe","browser_download_url":"s","size":3},
-                     {"name":"arke-nai-0.4.0-setup.exe.sha256","browser_download_url":"ss"},
-                     {"name":"arke-nai-0.4.0-arm64-setup.exe","browser_download_url":"as","size":4}]},
+           "assets":[{"name":"iris-0.4.0.exe","browser_download_url":"x","size":1},
+                     {"name":"iris-0.4.0-setup.exe","browser_download_url":"s","size":3},
+                     {"name":"iris-0.4.0-setup.exe.sha256","browser_download_url":"ss"},
+                     {"name":"iris-0.4.0-arm64-setup.exe","browser_download_url":"as","size":4}]},
           {"tag_name":"v0.3.0","draft":false,"body":"","html_url":"p",
-           "assets":[{"name":"arke-nai-0.3.0.exe","browser_download_url":"old","size":1}]}
+           "assets":[{"name":"iris-0.3.0.exe","browser_download_url":"old","size":1}]}
         ]"#;
         let current = v("0.2.0");
         let setup = pick_for(json, Channel::Stable, &current, "-setup.exe").unwrap();
@@ -2414,22 +2411,22 @@ mod tests {
                 setup.sha_url.as_deref(),
                 setup.exe_name.as_str()
             ),
-            ("s", Some("ss"), "arke-nai-0.4.0-setup.exe")
+            ("s", Some("ss"), "iris-0.4.0-setup.exe")
         );
         let arm = pick_for(json, Channel::Stable, &current, "-arm64-setup.exe").unwrap();
         assert_eq!(arm.exe_url, "as");
         // Releases from before the installer have none: an installed copy waits for one.
         assert!(pick_for(json, Channel::Stable, &v("0.4.0"), "-setup.exe").is_none());
-        assert!(is_setup(Path::new(r"C:\u\arke-nai-0.4.0-setup.exe")));
-        assert!(is_setup(Path::new(r"C:\u\arke-nai-0.4.0-arm64-setup.exe")));
-        assert!(!is_setup(Path::new(r"C:\u\arke-nai-0.4.0.exe")));
+        assert!(is_setup(Path::new(r"C:\u\iris-0.4.0-setup.exe")));
+        assert!(is_setup(Path::new(r"C:\u\iris-0.4.0-arm64-setup.exe")));
+        assert!(!is_setup(Path::new(r"C:\u\iris-0.4.0.exe")));
     }
 
     #[test]
     fn a_new_exe_that_cant_start_is_rolled_back() {
         let tmp_dir = tempfile::tempdir().unwrap();
         let dir = tmp_dir.path().to_path_buf();
-        let exe = dir.join("arke-nai.exe");
+        let exe = dir.join("iris.exe");
         // What `install` leaves: the new exe in place, the running one beside it as .old.
         std::fs::write(&exe, b"new").unwrap();
         std::fs::write(old_path(&exe), b"old").unwrap();
@@ -2445,13 +2442,13 @@ mod tests {
     #[test]
     fn reads_the_version_of_a_finished_download() {
         let at = |name: &str, suffix: &str| downloaded_version(name, suffix).map(|v| v.core);
-        assert_eq!(at("arke-nai-0.4.0.exe", ".exe"), Some((0, 4, 0)));
+        assert_eq!(at("iris-0.4.0.exe", ".exe"), Some((0, 4, 0)));
         assert_eq!(
-            at("arke-nai-0.4.0-rc.2-arm64-setup.exe", "-arm64-setup.exe"),
+            at("iris-0.4.0-rc.2-arm64-setup.exe", "-arm64-setup.exe"),
             Some((0, 4, 0))
         );
         assert_eq!(
-            downloaded_version("arke-nai-0.4.0-rc.2.exe", ".exe").map(|v| v.channel()),
+            downloaded_version("iris-0.4.0-rc.2.exe", ".exe").map(|v| v.channel()),
             Some(Channel::Rc)
         );
         let linux = "-linux-x86_64.tar.gz";
@@ -2461,10 +2458,10 @@ mod tests {
         );
         // Another copy's kind of download isn't this one's, nor is the original Arke's.
         assert_eq!(at("arke-0.4.0.exe", ".exe"), None);
-        assert_eq!(at("arke-nai-0.4.0-setup.exe", ".exe"), None);
-        assert_eq!(at("arke-nai-0.4.0-arm64.exe", ".exe"), None);
-        assert_eq!(at("arke-nai-0.4.0.exe", "-setup.exe"), None);
-        assert_eq!(at("arke-nai-0.4.0.part", ".exe"), None);
+        assert_eq!(at("iris-0.4.0-setup.exe", ".exe"), None);
+        assert_eq!(at("iris-0.4.0-arm64.exe", ".exe"), None);
+        assert_eq!(at("iris-0.4.0.exe", "-setup.exe"), None);
+        assert_eq!(at("iris-0.4.0.part", ".exe"), None);
         assert_eq!(at("notes.txt", ".exe"), None);
         assert_eq!(at("arke-0.4.0-linux-aarch64.tar.gz", linux), None);
         assert_eq!(at("arke-0.4.0-linux-x86_64.tar.gz", ".exe"), None);
@@ -2478,7 +2475,7 @@ mod tests {
             // As a whole name: the x64 exe's suffix is `.exe` alone, which Path reads as a hidden
             // name without an extension.
             assert_eq!(
-                Path::new(&format!("arke-nai-0.14.0{suffix}")).extension(),
+                Path::new(&format!("iris-0.14.0{suffix}")).extension(),
                 Some("exe".as_ref()),
                 "{suffix}"
             );
@@ -2494,7 +2491,7 @@ mod tests {
         }
         let json = r#"[
           {"tag_name":"v0.14.0","draft":false,"body":"","html_url":"p",
-           "assets":[{"name":"arke-nai-0.14.0.exe","browser_download_url":"x","size":1},
+           "assets":[{"name":"iris-0.14.0.exe","browser_download_url":"x","size":1},
                      {"name":"arke-0.14.0-linux-aarch64.tar.gz","browser_download_url":"a","size":2},
                      {"name":"arke-0.14.0-linux-x86_64.tar.gz","browser_download_url":"t","size":3},
                      {"name":"arke-0.14.0-linux-x86_64.tar.gz.sha256","browser_download_url":"ts"},
@@ -2512,7 +2509,7 @@ mod tests {
         );
         // A release from before the Linux tarballs has nothing for a Linux copy.
         let windows_only = r#"[{"tag_name":"v0.14.0","draft":false,"body":"","html_url":"p",
-           "assets":[{"name":"arke-nai-0.14.0.exe","browser_download_url":"x","size":1}]}]"#;
+           "assets":[{"name":"iris-0.14.0.exe","browser_download_url":"x","size":1}]}]"#;
         assert!(
             pick_for(
                 windows_only,
@@ -2523,7 +2520,7 @@ mod tests {
             .is_none()
         );
         assert!(is_tarball(Path::new("/u/arke-0.14.0-linux-x86_64.tar.gz")));
-        assert!(!is_tarball(Path::new(r"C:\u\arke-nai-0.14.0.exe")));
+        assert!(!is_tarball(Path::new(r"C:\u\iris-0.14.0.exe")));
         assert!(!is_setup(Path::new("/u/arke-0.14.0-linux-x86_64.tar.gz")));
     }
 
@@ -2718,8 +2715,8 @@ mod tests {
     fn a_download_continues_from_a_part_file_named_after_it() {
         let dir = Path::new("/u");
         assert_eq!(
-            part_path(&dir.join("arke-nai-0.5.0.exe")),
-            dir.join("arke-nai-0.5.0.part")
+            part_path(&dir.join("iris-0.5.0.exe")),
+            dir.join("iris-0.5.0.part")
         );
         assert_eq!(
             part_path(&dir.join("arke-0.5.0-linux-x86_64.tar.gz")),
@@ -2734,24 +2731,24 @@ mod tests {
         let tmp_dir = tempfile::tempdir().unwrap();
         let dir = tmp_dir.path().to_path_buf();
         for name in [
-            "arke-nai-0.3.0.exe",
-            "arke-nai-0.4.0.exe",
-            "arke-nai-0.5.0.exe",
-            "arke-nai-0.6.0.exe",
-            "arke-nai-0.6.0.exe.minisig",
-            "arke-nai-0.5.0.exe.minisig",
-            "arke-nai-0.7.0.part",
-            "arke-nai-0.2.0.part",
-            "arke-nai-0.6.0-setup.exe",
+            "iris-0.3.0.exe",
+            "iris-0.4.0.exe",
+            "iris-0.5.0.exe",
+            "iris-0.6.0.exe",
+            "iris-0.6.0.exe.minisig",
+            "iris-0.5.0.exe.minisig",
+            "iris-0.7.0.part",
+            "iris-0.2.0.part",
+            "iris-0.6.0-setup.exe",
             // The installer failed on these (a mark is only for a version still to come).
-            "arke-nai-0.6.0.exe.failed",
-            "arke-nai-0.3.0.exe.failed",
+            "iris-0.6.0.exe.failed",
+            "iris-0.3.0.exe.failed",
         ] {
             std::fs::write(dir.join(name), b"x").unwrap();
         }
         assert_eq!(failed_setups(&dir, &v("0.4.0"), ".exe"), ["0.6.0"]);
         let kept = keep_pending(&dir, &v("0.4.0"), ".exe");
-        assert_eq!(kept, Some(dir.join("arke-nai-0.6.0.exe")));
+        assert_eq!(kept, Some(dir.join("iris-0.6.0.exe")));
         let mut left: Vec<String> = std::fs::read_dir(&dir)
             .unwrap()
             .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
@@ -2760,10 +2757,10 @@ mod tests {
         assert_eq!(
             left,
             [
-                "arke-nai-0.6.0.exe",
-                "arke-nai-0.6.0.exe.failed",
-                "arke-nai-0.6.0.exe.minisig",
-                "arke-nai-0.7.0.part"
+                "iris-0.6.0.exe",
+                "iris-0.6.0.exe.failed",
+                "iris-0.6.0.exe.minisig",
+                "iris-0.7.0.part"
             ]
         );
         assert_eq!(keep_pending(&dir, &v("0.7.0"), ".exe"), None, "all went in");
@@ -2803,14 +2800,14 @@ mod tests {
     fn swaps_the_exe_keeping_the_old_one() {
         let tmp_dir = tempfile::tempdir().unwrap();
         let dir = tmp_dir.path().to_path_buf();
-        let exe = dir.join("arke-nai.exe");
-        let new = dir.join("arke-nai-0.5.0.exe");
+        let exe = dir.join("iris.exe");
+        let new = dir.join("iris-0.5.0.exe");
         std::fs::write(&exe, b"old").unwrap();
         std::fs::write(&new, b"new").unwrap();
         swap_in(&new, &exe).unwrap();
         assert_eq!(std::fs::read(&exe).unwrap(), b"new");
         assert_eq!(std::fs::read(old_path(&exe)).unwrap(), b"old");
-        assert!(!dir.join("arke-nai.exe.new").exists());
+        assert!(!dir.join("iris.exe.new").exists());
     }
 
     /// [`SwapSteps`] on the disk that fail on purpose: every copy when `copy` says so, and the
@@ -2854,15 +2851,15 @@ mod tests {
         }
     }
 
-    /// A folder with the program `arke-nai.exe` holding `program` (none for `None`), what is set aside
-    /// as `arke-nai.exe.old` (none for `None`), and the download `arke-nai-0.6.0.exe`.
+    /// A folder with the program `iris.exe` holding `program` (none for `None`), what is set aside
+    /// as `iris.exe.old` (none for `None`), and the download `iris-0.6.0.exe`.
     fn update_folder(
         program: Option<&[u8]>,
         set_aside: Option<&[u8]>,
     ) -> (tempfile::TempDir, PathBuf, PathBuf) {
         let tmp_dir = tempfile::tempdir().unwrap();
-        let exe = tmp_dir.path().join("arke-nai.exe");
-        let new = tmp_dir.path().join("arke-nai-0.6.0.exe");
+        let exe = tmp_dir.path().join("iris.exe");
+        let new = tmp_dir.path().join("iris-0.6.0.exe");
         if let Some(program) = program {
             std::fs::write(&exe, program).unwrap();
         }
@@ -2891,23 +2888,23 @@ mod tests {
         };
         assert!(swap_in_with(&copy, &new, &exe).is_err());
         assert_eq!(std::fs::read(&exe).unwrap(), b"old");
-        assert!(!dir.path().join("arke-nai.exe.new").exists());
+        assert!(!dir.path().join("iris.exe.new").exists());
 
         // The running program can't be set aside.
         let (dir, exe, new) = update_folder(Some(b"old"), None);
-        assert!(swap_in_with(&Failing::renames("arke-nai.exe.old", 1), &new, &exe).is_err());
+        assert!(swap_in_with(&Failing::renames("iris.exe.old", 1), &new, &exe).is_err());
         assert_eq!(std::fs::read(&exe).unwrap(), b"old");
-        assert!(!dir.path().join("arke-nai.exe.new").exists());
+        assert!(!dir.path().join("iris.exe.new").exists());
 
         // The new one can't be moved in: the one set aside is renamed back.
         let (dir, exe, new) = update_folder(Some(b"old"), None);
-        assert!(swap_in_with(&Failing::renames("arke-nai.exe", 1), &new, &exe).is_err());
+        assert!(swap_in_with(&Failing::renames("iris.exe", 1), &new, &exe).is_err());
         assert_eq!(std::fs::read(&exe).unwrap(), b"old");
-        assert!(!dir.path().join("arke-nai.exe.new").exists());
+        assert!(!dir.path().join("iris.exe.new").exists());
 
         // Nor can the one set aside be renamed back (a security program reads it): it is copied.
         let (_dir, exe, new) = update_folder(Some(b"old"), None);
-        assert!(swap_in_with(&Failing::renames("arke-nai.exe", 2), &new, &exe).is_err());
+        assert!(swap_in_with(&Failing::renames("iris.exe", 2), &new, &exe).is_err());
         assert_eq!(std::fs::read(&exe).unwrap(), b"old");
     }
 
@@ -2922,15 +2919,15 @@ mod tests {
         assert_eq!(std::fs::read(old_path(&exe)).unwrap(), b"running");
 
         let (_dir, exe, new) = update_folder(None, Some(b"running"));
-        assert!(swap_in_with(&Failing::renames("arke-nai.exe", 1), &new, &exe).is_err());
+        assert!(swap_in_with(&Failing::renames("iris.exe", 1), &new, &exe).is_err());
         assert_eq!(std::fs::read(&exe).unwrap(), b"running");
 
         // Nothing to bring back: an error, and nothing else is touched (this isn't the running
         // program, so the folder handler is left alone).
         let (dir, exe, new) = update_folder(None, None);
-        assert!(swap_in_with(&Failing::renames("arke-nai.exe", 3), &new, &exe).is_err());
+        assert!(swap_in_with(&Failing::renames("iris.exe", 3), &new, &exe).is_err());
         assert!(!exe.exists());
-        assert!(!dir.path().join("arke-nai.exe.new").exists());
+        assert!(!dir.path().join("iris.exe.new").exists());
         assert!(new.exists(), "the download stays for another try");
     }
 
@@ -2945,12 +2942,12 @@ mod tests {
         assert!(!old_path(&exe).exists());
 
         let (_dir, exe, _new) = update_folder(None, Some(b"old"));
-        roll_back_with(&Failing::renames("arke-nai.exe", 2), &exe).unwrap();
+        roll_back_with(&Failing::renames("iris.exe", 2), &exe).unwrap();
         assert_eq!(std::fs::read(&exe).unwrap(), b"old");
 
         // The new program is there but can't be replaced (still held): it stays, never none.
         let (_dir, exe, _new) = update_folder(Some(b"new"), Some(b"old"));
-        assert!(roll_back_with(&Failing::renames("arke-nai.exe", 1), &exe).is_err());
+        assert!(roll_back_with(&Failing::renames("iris.exe", 1), &exe).is_err());
         assert_eq!(std::fs::read(&exe).unwrap(), b"new");
     }
 
@@ -2961,11 +2958,11 @@ mod tests {
     fn an_old_exe_still_running_doesnt_stop_the_next_update() {
         let tmp_dir = tempfile::tempdir().unwrap();
         let dir = tmp_dir.path().to_path_buf();
-        let exe = dir.join("arke-nai.exe");
-        let new = dir.join("arke-nai-0.6.0.exe");
+        let exe = dir.join("iris.exe");
+        let new = dir.join("iris-0.6.0.exe");
         std::fs::write(&exe, b"0.5.0").unwrap();
         std::fs::write(&new, b"0.6.0").unwrap();
-        // A program that runs for a while on its own, as arke-nai.exe.old.
+        // A program that runs for a while on its own, as iris.exe.old.
         let system = std::env::var_os("SystemRoot").unwrap();
         let ping = Path::new(&system).join(r"System32\PING.EXE");
         std::fs::copy(ping, old_path(&exe)).unwrap();
@@ -2984,12 +2981,9 @@ mod tests {
         swapped.unwrap();
         assert!(still_runs);
         assert_eq!(std::fs::read(&exe).unwrap(), b"0.6.0");
-        assert_eq!(
-            while_running, 3,
-            "arke-nai.exe, the download, what still runs"
-        );
+        assert_eq!(while_running, 3, "iris.exe, the download, what still runs");
         // The installer's name for it goes too.
-        std::fs::write(dir.join("arke-nai.exe.kept"), b"x").unwrap();
+        std::fs::write(dir.join("iris.exe.kept"), b"x").unwrap();
         delete_old(&exe);
         assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 2);
     }
@@ -3018,11 +3012,7 @@ mod tests {
         };
         let gone = |file: &Path| !file.exists() && !signature_path(file).exists();
 
-        let good = signed(
-            "arke-nai-0.9.0.exe",
-            b"new arke",
-            ("arke-nai-0.9.0.exe", "0.9.0"),
-        );
+        let good = signed("iris-0.9.0.exe", b"new arke", ("iris-0.9.0.exe", "0.9.0"));
         let held = check_download_with(&good, ".exe", &verify).unwrap();
         #[cfg(windows)]
         {
@@ -3034,9 +3024,9 @@ mod tests {
         assert_eq!(std::fs::read(&good).unwrap(), b"new arke");
         drop(held);
         let setup = signed(
-            "arke-nai-0.9.0-setup.exe",
+            "iris-0.9.0-setup.exe",
             b"installer",
-            ("arke-nai-0.9.0-setup.exe", "0.9.0"),
+            ("iris-0.9.0-setup.exe", "0.9.0"),
         );
         assert!(check_download_with(&setup, "-setup.exe", &verify).is_ok());
         let tarball = signed(
@@ -3047,7 +3037,7 @@ mod tests {
         assert!(check_download_with(&tarball, "-linux-x86_64.tar.gz", &verify).is_ok());
 
         // Without its signature.
-        let bare = dir.join("arke-nai-1.0.0.exe");
+        let bare = dir.join("iris-1.0.0.exe");
         std::fs::write(&bare, b"x").unwrap();
         assert!(matches!(
             check_download_with(&bare, ".exe", &verify),
@@ -3059,18 +3049,14 @@ mod tests {
         assert!(check_download_with(&good, ".exe", &verify).is_err());
         assert!(gone(&good));
         // Signed, but for another version than its name says.
-        let renamed = signed(
-            "arke-nai-2.0.0.exe",
-            b"new arke",
-            ("arke-nai-0.9.0.exe", "0.9.0"),
-        );
+        let renamed = signed("iris-2.0.0.exe", b"new arke", ("iris-0.9.0.exe", "0.9.0"));
         assert!(check_download_with(&renamed, ".exe", &verify).is_err());
         assert!(gone(&renamed));
         // Not a download of this copy's kind.
         let other = signed(
-            "arke-nai-0.9.0-arm64.exe",
+            "iris-0.9.0-arm64.exe",
             b"arm",
-            ("arke-nai-0.9.0-arm64.exe", "0.9.0"),
+            ("iris-0.9.0-arm64.exe", "0.9.0"),
         );
         assert!(check_download_with(&other, ".exe", &verify).is_err());
     }
@@ -3079,7 +3065,7 @@ mod tests {
     fn tells_installed_copies_by_the_uninstaller_next_to_them() {
         let tmp_dir = tempfile::tempdir().unwrap();
         let dir = tmp_dir.path().to_path_buf();
-        let exe = dir.join("arke-nai.exe");
+        let exe = dir.join("iris.exe");
         std::fs::write(&exe, b"").unwrap();
         assert!(!setup_install_at(&exe));
         std::fs::write(dir.join(SETUP_UNINSTALLER), b"").unwrap();

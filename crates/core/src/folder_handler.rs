@@ -6,7 +6,7 @@
 //! Windows account, and undoes it exactly.
 //!
 //! The per-user way the Files app uses (`HKCU` only, nothing outside `Software\Classes`):
-//! - `Folder\shell\open\command` and `Folder\shell\explore\command` run `"<arke-nai.exe>" "%1"`, with
+//! - `Folder\shell\open\command` and `Folder\shell\explore\command` run `"<iris.exe>" "%1"`, with
 //!   `DelegateExecute` set to Arke's COM class once it was checked to work ([`VerbMode::Com`]), or
 //!   empty so the shell runs the command line instead of its stock handler ([`VerbMode::Command`]).
 //!   Every way the shell opens a folder, including `SHOpenFolderAndSelectItems` ("Show in folder" of
@@ -23,15 +23,15 @@
 //!   and Arke started for it when it wasn't running). They stay after Arke while somebody else has
 //!   a value in the verb's key ([`keep_home_verbs`]).
 //! - Win+E: `CLSID\{52205fd8-...}\shell\opennewwindow\command` with an empty `DelegateExecute`
-//!   runs `"<arke-nai.exe>" --home`. Only on request ([`apply_scoped`]): File Explorer started from the
+//!   runs `"<iris.exe>" --home`. Only on request ([`apply_scoped`]): File Explorer started from the
 //!   taskbar or Start runs the same verb, so this also replaces File Explorer started on purpose.
 //!
-//! `Folder` also covers Control Panel and other virtual folders, so `arke-nai.exe` hands everything it
+//! `Folder` also covers Control Panel and other virtual folders, so `iris.exe` hands everything it
 //! cannot show to `explorer.exe` (see `takeover::route_argument`).
 //!
 //! Everything goes through the [`Registry`] trait (the app implements it with the Win32 registry
 //! API; tests use [`MemoryRegistry`]) and the [`BackupStore`] trait (the previous values are saved
-//! to `%APPDATA%\Arke-nai\folder-handler-backup.json` before the first write). Turning it off puts
+//! to `%APPDATA%\Iris\folder-handler-backup.json` before the first write). Turning it off puts
 //! every value back exactly as it was and deletes only the keys Arke created. All operations are
 //! idempotent and safe to repeat after a partial run.
 
@@ -55,8 +55,8 @@ const REG_DWORD: u32 = 4;
 /// The Win+E handler's class id.
 const WIN_E_CLSID: &str = "{52205fd8-5dfb-447d-801a-d0b52f2e83e1}";
 /// Arke's own folder-open COM class: the folder verbs' `DelegateExecute` when it works (#340).
-/// The shell then calls the running Arke over COM, or COM starts `arke-nai.exe -Embedding`, instead of
-/// the caller starting `arke-nai.exe "%1"` itself, which some programs can't (they block every
+/// The shell then calls the running Arke over COM, or COM starts `iris.exe -Embedding`, instead of
+/// the caller starting `iris.exe "%1"` itself, which some programs can't (they block every
 /// program they would start).
 pub const ARKE_CLSID: &str = "{734EC2D4-1B26-43FE-81FC-A2D1B99C8CAE}";
 /// The verb of File Explorer's "Open in new window" (#1528). The shell tells Arke's COM class
@@ -236,7 +236,7 @@ pub enum Pattern {
     /// Exactly this text, or a `REG_DWORD` of this number. (An Arke before 0.14 only knows the
     /// text, and leaves the number behind when it undoes the registration.)
     Literal(String),
-    /// `"<some arke-nai.exe>"` followed by this suffix.
+    /// `"<some iris.exe>"` followed by this suffix.
     Command(String),
     /// A folder verb's `DelegateExecute` as Arke writes it: empty (the shell runs the command) or
     /// Arke's class id (the shell calls Arke over COM). Both are Arke's, so switching between them
@@ -262,9 +262,9 @@ impl Pattern {
     }
 }
 
-/// Whether an exe is Arke-nai by its file name: `arke-nai.exe`, or a release download as it comes
-/// (`arke-nai-0.1.1.exe`, `arke-nai-0.1.1-arm64.exe`). The original Arke's `arke.exe` is another
-/// program: what it registered is put back when this one's setting is turned off. Only matching `arke-nai.exe` made turning the setting off leave a release exe's values
+/// Whether an exe is Iris by its file name: `iris.exe`, or a release download as it comes
+/// (`iris-0.1.1.exe`, `iris-0.1.1-arm64.exe`). The original Arke's `arke.exe` is another
+/// program: what it registered is put back when this one's setting is turned off. Only matching `iris.exe` made turning the setting off leave a release exe's values
 /// behind as "another program's", and made each update save the previous Arke's command as the
 /// value to put back.
 #[must_use]
@@ -277,7 +277,7 @@ pub fn is_arke_exe(name: &str) -> bool {
         .file_stem()
         .map_or_default(|s| s.to_string_lossy().to_ascii_lowercase());
     // The search service's exe is a program of its own.
-    exe && (stem == "arke-nai" || (stem.starts_with("arke-nai-") && stem != "arke-nai-indexd"))
+    exe && (stem == "iris" || (stem.starts_with("iris-") && stem != "iris-indexd"))
 }
 
 /// The exe path inside `"<exe>"<suffix>`.
@@ -796,7 +796,7 @@ pub fn restore(reg: &dyn Registry, store: &dyn BackupStore) -> Result<Restored, 
         (b.entries, b.created_keys)
     } else {
         // No record of the originals: assume there were none.
-        let entries: Vec<BackupEntry> = specs(Path::new("arke-nai.exe"), true, VerbMode::Command)
+        let entries: Vec<BackupEntry> = specs(Path::new("iris.exe"), true, VerbMode::Command)
             .into_iter()
             .map(|s| BackupEntry {
                 key: s.key,
@@ -936,8 +936,8 @@ pub fn uses_com(reg: &dyn Registry) -> bool {
 }
 
 /// The same exe: the same path without case, or the same file through a link. Scoop registers
-/// `apps\arke\current\arke-nai.exe` (a junction) but runs a manifest's uninstall script from the
-/// version folder (`apps\arke\0.8.0\arke-nai.exe`), so "Remove Arke" didn't see the registration as
+/// `apps\arke\current\iris.exe` (a junction) but runs a manifest's uninstall script from the
+/// version folder (`apps\arke\0.8.0\iris.exe`), so "Remove Arke" didn't see the registration as
 /// its own and left folders pointing at the deleted exe.
 fn same_exe(a: &Path, b: &Path) -> bool {
     let text = |p: &Path| p.as_os_str().to_string_lossy().to_lowercase();
@@ -1282,7 +1282,7 @@ impl BackupStore for FileBackup {
 mod tests {
     use super::*;
 
-    const EXE: &str = r"C:\Apps\Arke\arke-nai.exe";
+    const EXE: &str = r"C:\Apps\Arke\iris.exe";
     const OPEN_CMD: &str = r"Software\Classes\Folder\shell\open\command";
     const EXPLORE_CMD: &str = r"Software\Classes\Folder\shell\explore\command";
     const NEW_WINDOW_CMD: &str = r"Software\Classes\Folder\shell\opennewwindow\command";
@@ -1335,7 +1335,7 @@ mod tests {
         reg.put(
             EXPLORE_CMD,
             "",
-            r#""C:\Users\me\Downloads\arke-nai-0.2.0.exe" "%1""#,
+            r#""C:\Users\me\Downloads\iris-0.2.0.exe" "%1""#,
         );
         reg.put(EXPLORE_CMD, "DelegateExecute", STOCK_DELEGATE);
         reg.put(NEW_WINDOW_CMD, "", &format!(r#""{EXE}" --new-window "%1""#));
@@ -1347,7 +1347,7 @@ mod tests {
             describe(&reg, exe()),
             [
                 "- folder open: this Arke, DelegateExecute empty",
-                "- folder explore: another exe (arke-nai-0.2.0.exe), DelegateExecute set (the shell's own handler runs)",
+                "- folder explore: another exe (iris-0.2.0.exe), DelegateExecute set (the shell's own handler runs)",
                 "- folder opennewwindow: this Arke, DelegateExecute Arke's COM class",
                 "- Win+E: another program, DelegateExecute empty",
                 "- COM class: this Arke",
@@ -1412,7 +1412,7 @@ mod tests {
         assert_eq!(check(false), ComServer::This);
         assert!(asked.lock().is_empty(), "this exe needs no file check");
 
-        let other = r"D:\Tools\arke-nai-0.11.0.exe";
+        let other = r"D:\Tools\iris-0.11.0.exe";
         reg.put(COM_SERVER, "", &format!(r#""{other}""#));
         assert_eq!(check(true), ComServer::Other(PathBuf::from(other)));
         assert_eq!(check(false), ComServer::Gone(PathBuf::from(other)));
@@ -1436,13 +1436,13 @@ mod tests {
     fn repairs_a_broken_com_registration_without_backing_it_up() {
         let reg = MemoryRegistry::default();
         let backup = MemoryBackup::default();
-        apply(&reg, &backup, Path::new(r"D:\Gone\arke-nai.exe")).unwrap();
+        apply(&reg, &backup, Path::new(r"D:\Gone\iris.exe")).unwrap();
         reg.put_raw(
             COM_SERVER,
             "",
             RegValue {
                 kind: 2,
-                ..RegValue::sz(r"%LOCALAPPDATA%\Gone\arke-nai.exe")
+                ..RegValue::sz(r"%LOCALAPPDATA%\Gone\iris.exe")
             },
         );
         reg.put(COM_SERVER, "Leftover", "x");
@@ -1469,9 +1469,9 @@ mod tests {
     /// another copy that is still there, nor another program.
     #[test]
     fn finds_a_registration_left_for_an_exe_that_is_gone() {
-        let portable = Path::new(r"D:\Arke\arke-nai.exe");
-        let gone = Path::new(r"C:\Users\me\Desktop\arke-nai.exe");
-        let installed = Path::new(r"C:\Program Files\Arke\arke-nai.exe");
+        let portable = Path::new(r"D:\Arke\iris.exe");
+        let gone = Path::new(r"C:\Users\me\Desktop\iris.exe");
+        let installed = Path::new(r"C:\Program Files\Arke\iris.exe");
         let exists = |path: &Path| path != gone;
         let reg = MemoryRegistry::default();
         assert_eq!(
@@ -1519,7 +1519,7 @@ mod tests {
         let reg = MemoryRegistry::default();
         assert!(!handled_by(&reg, exe()));
         // Another copy of Arke registered itself.
-        reg.put(OPEN_CMD, "", r#""C:\Users\me\Tools\arke-nai.exe" "%1""#);
+        reg.put(OPEN_CMD, "", r#""C:\Users\me\Tools\iris.exe" "%1""#);
         assert!(!handled_by(&reg, exe()));
         // Win+E alone is enough, and case doesn't matter.
         reg.put(WIN_E_CMD, "", &format!("\"{}\" --home", EXE.to_uppercase()));
@@ -1534,7 +1534,7 @@ mod tests {
         let base = tmp_dir.path().to_path_buf();
         let version = base.join("0.8.0");
         std::fs::create_dir_all(&version).unwrap();
-        std::fs::write(version.join("arke-nai.exe"), b"x").unwrap();
+        std::fs::write(version.join("iris.exe"), b"x").unwrap();
         let current = base.join("current");
         let linked = std::process::Command::new("cmd")
             .args(["/c", "mklink", "/J"])
@@ -1547,10 +1547,10 @@ mod tests {
         reg.put(
             OPEN_CMD,
             "",
-            &cmd(&current.join("arke-nai.exe").display().to_string()),
+            &cmd(&current.join("iris.exe").display().to_string()),
         );
-        let mine = handled_by(&reg, &version.join("arke-nai.exe"));
-        let other = handled_by(&reg, &base.join("other").join("arke-nai.exe"));
+        let mine = handled_by(&reg, &version.join("iris.exe"));
+        let other = handled_by(&reg, &base.join("other").join("iris.exe"));
         let _ = std::fs::remove_dir(&current);
         assert!(mine);
         assert!(!other);
@@ -1581,7 +1581,7 @@ mod tests {
         // Windows' own, flag and all.
         assert_eq!(
             reg.text(NEW_WINDOW_CMD, "").as_deref(),
-            Some(r#""C:\Apps\Arke\arke-nai.exe" --new-window "%1""#)
+            Some(r#""C:\Apps\Arke\iris.exe" --new-window "%1""#)
         );
         assert_eq!(
             reg.text(NEW_WINDOW_CMD, "DelegateExecute").as_deref(),
@@ -1599,7 +1599,7 @@ mod tests {
         );
         assert_eq!(
             reg.text(WIN_E_CMD, "").as_deref(),
-            Some(r#""C:\Apps\Arke\arke-nai.exe" --home"#)
+            Some(r#""C:\Apps\Arke\iris.exe" --home"#)
         );
         assert_eq!(reg.text(WIN_E_CMD, "DelegateExecute").as_deref(), Some(""));
         for (key, _, _) in reg.snapshot() {
@@ -1635,7 +1635,7 @@ mod tests {
         apply_scoped(&reg, &backup, exe(), true).unwrap();
         assert_eq!(
             reg.text(WIN_E_CMD, "").as_deref(),
-            Some(r#""C:\Apps\Arke\arke-nai.exe" --home"#)
+            Some(r#""C:\Apps\Arke\iris.exe" --home"#)
         );
         let off = apply_scoped(&reg, &backup, exe(), false).unwrap();
         assert_eq!(off.written, 0);
@@ -1676,23 +1676,23 @@ mod tests {
     #[test]
     fn release_file_names_count_as_arke() {
         for name in [
-            "arke-nai.exe",
-            "Arke-nai.exe",
-            "arke-nai-0.1.1.exe",
-            "arke-nai-0.1.1-arm64.exe",
-            "arke-nai-0.2.0-nightly.20261112.exe",
+            "iris.exe",
+            "Iris.exe",
+            "iris-0.1.1.exe",
+            "iris-0.1.1-arm64.exe",
+            "iris-0.2.0-nightly.20261112.exe",
         ] {
             assert!(is_arke_exe(name), "{name}");
         }
         for name in [
             "fm.exe",
-            "arke-nai-indexd.exe",
-            "arke-naive.exe",
+            "iris-indexd.exe",
+            "irises.exe",
             // The original Arke's.
             "arke.exe",
             "arke-0.1.1.exe",
             "arke-indexd.exe",
-            "arke-nai-0.1.1.txt",
+            "iris-0.1.1.txt",
         ] {
             assert!(!is_arke_exe(name), "{name}");
         }
@@ -1702,7 +1702,7 @@ mod tests {
     fn a_release_exe_is_undone_completely() {
         let reg = MemoryRegistry::default();
         let backup = MemoryBackup::default();
-        let release = Path::new(r"C:\Users\me\Downloads\arke-nai-0.1.1.exe");
+        let release = Path::new(r"C:\Users\me\Downloads\iris-0.1.1.exe");
         apply(&reg, &backup, release).unwrap();
         let done = restore(&reg, &backup).unwrap();
         assert_eq!(done.left_alone, 0, "nothing mistaken for another program's");
@@ -1714,7 +1714,7 @@ mod tests {
         let reg = MemoryRegistry::default();
         let backup = MemoryBackup::default();
         // What an older build left: its own command recorded as the value before Arke.
-        let old = r#""D:\dist\arke-nai-0.2.0-nightly.20261112.exe" "%1""#;
+        let old = r#""D:\dist\iris-0.2.0-nightly.20261112.exe" "%1""#;
         backup
             .save(&Backup {
                 version: 1,
@@ -1727,7 +1727,7 @@ mod tests {
                 created_keys: Vec::new(),
             })
             .unwrap();
-        reg.put(OPEN_CMD, "", &cmd(r"C:\Apps\arke-nai-0.1.1.exe"));
+        reg.put(OPEN_CMD, "", &cmd(r"C:\Apps\iris-0.1.1.exe"));
         restore(&reg, &backup).unwrap();
         assert_eq!(
             reg.text(OPEN_CMD, ""),
@@ -1741,9 +1741,9 @@ mod tests {
         let reg = MemoryRegistry::default();
         let backup = MemoryBackup::default();
         // An older build created the keys; the backup it left only knows another Arke's values.
-        let old_home = r#""D:\dist\arke-nai-test.exe" --home"#;
+        let old_home = r#""D:\dist\iris-test.exe" --home"#;
         reg.put(WIN_E_CMD, "", old_home);
-        reg.put(OPEN_CMD, "", &cmd(r"D:\dist\arke-nai-test.exe"));
+        reg.put(OPEN_CMD, "", &cmd(r"D:\dist\iris-test.exe"));
         reg.put(OPEN_CMD, "DelegateExecute", STOCK_DELEGATE);
         reg.put(
             r"Software\Classes\Folder\shell\open",
@@ -1974,7 +1974,7 @@ mod tests {
         assert_eq!((applied.written, applied.repaired), (12, 0));
         assert_eq!(
             reg.text(NEW_WINDOW_CMD, "").as_deref(),
-            Some(r#""C:\Apps\Arke\arke-nai.exe" --new-window "%1""#)
+            Some(r#""C:\Apps\Arke\iris.exe" --new-window "%1""#)
         );
         restore(&reg, &backup).unwrap();
         assert_eq!(reg.snapshot(), before);
@@ -1985,7 +1985,7 @@ mod tests {
         let reg = MemoryRegistry::default();
         let backup = MemoryBackup::default();
         apply(&reg, &backup, exe()).unwrap();
-        let moved = Path::new(r"E:\Portable\arke-nai.exe");
+        let moved = Path::new(r"E:\Portable\iris.exe");
         let applied = apply(&reg, &backup, moved).unwrap();
         assert_eq!(
             applied,
@@ -1997,11 +1997,11 @@ mod tests {
         );
         assert_eq!(
             reg.text(EXPLORE_CMD, "").unwrap(),
-            cmd(r"E:\Portable\arke-nai.exe")
+            cmd(r"E:\Portable\iris.exe")
         );
         assert_eq!(
             reg.text(WIN_E_CMD, "").as_deref(),
-            Some(r#""E:\Portable\arke-nai.exe" --home"#)
+            Some(r#""E:\Portable\iris.exe" --home"#)
         );
         // The repair did not turn Arke's old command into the "original".
         restore(&reg, &backup).unwrap();
@@ -2163,10 +2163,10 @@ mod tests {
             "- folder open: this Arke, DelegateExecute Arke's COM class"
         );
         assert_eq!(lines[4], "- COM class: this Arke");
-        reg.put(COM_SERVER, "", r#""D:\Old\arke-nai.exe""#);
+        reg.put(COM_SERVER, "", r#""D:\Old\iris.exe""#);
         assert_eq!(
             describe(&reg, exe())[4],
-            "- COM class: another exe (arke-nai.exe)"
+            "- COM class: another exe (iris.exe)"
         );
     }
 
@@ -2237,14 +2237,14 @@ mod tests {
     #[test]
     fn patterns_recognise_only_arke_commands() {
         let cmd_pattern = Pattern::Command(r#" "%1""#.into());
-        assert!(cmd_pattern.matches(&RegValue::sz(&cmd(r"C:\x y\Arke-nai.EXE"))));
+        assert!(cmd_pattern.matches(&RegValue::sz(&cmd(r"C:\x y\Iris.EXE"))));
         assert!(!cmd_pattern.matches(&RegValue::sz(&cmd(r"C:\x\arke.exe"))));
         assert!(!cmd_pattern.matches(&RegValue::sz(&cmd(r"C:\x\other.exe"))));
-        assert!(!cmd_pattern.matches(&RegValue::sz(r#""C:\x\arke-nai.exe" --home"#)));
-        assert!(!cmd_pattern.matches(&RegValue::sz(r"C:\x\arke-nai.exe %1")));
+        assert!(!cmd_pattern.matches(&RegValue::sz(r#""C:\x\iris.exe" --home"#)));
+        assert!(!cmd_pattern.matches(&RegValue::sz(r"C:\x\iris.exe %1")));
         assert_eq!(
-            registered_exe(r#""C:\a\arke-nai.exe" --home"#),
-            Some(PathBuf::from(r"C:\a\arke-nai.exe"))
+            registered_exe(r#""C:\a\iris.exe" --home"#),
+            Some(PathBuf::from(r"C:\a\iris.exe"))
         );
     }
 

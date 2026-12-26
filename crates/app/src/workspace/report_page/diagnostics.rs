@@ -650,33 +650,33 @@ mod tests {
     #[test]
     fn the_exe_path_shows_its_place_and_hides_names() {
         assert_eq!(
-            exe_place(r"C:\Program Files\Arke-nai\arke-nai.exe", &roots()),
+            exe_place(r"C:\Program Files\Iris\iris.exe", &roots()),
             (
                 ExePlace::ProgramFiles,
-                r"%ProgramFiles%\Arke-nai\arke-nai.exe".to_owned()
+                r"%ProgramFiles%\Iris\iris.exe".to_owned()
             )
         );
         assert_eq!(
-            exe_place(r"c:\program files (x86)\My Tools\arke-nai.exe", &roots()),
+            exe_place(r"c:\program files (x86)\My Tools\iris.exe", &roots()),
             (
                 ExePlace::ProgramFiles,
-                r"%ProgramFiles(x86)%\***\arke-nai.exe".to_owned()
+                r"%ProgramFiles(x86)%\***\iris.exe".to_owned()
             )
         );
         assert_eq!(
             exe_place(
-                r"C:\Users\alice\AppData\Local\Programs\Arke-nai\arke-nai.exe",
+                r"C:\Users\alice\AppData\Local\Programs\Iris\iris.exe",
                 &roots()
             ),
             (
                 ExePlace::LocalAppData,
-                r"%LOCALAPPDATA%\Programs\Arke-nai\arke-nai.exe".to_owned()
+                r"%LOCALAPPDATA%\Programs\Iris\iris.exe".to_owned()
             )
         );
         // A verbatim prefix and forward slashes change nothing.
         assert_eq!(
             exe_place(
-                r"\\?\C:/Users/alice/AppData/Local/Programs/Arke-nai/arke-nai.exe",
+                r"\\?\C:/Users/alice/AppData/Local/Programs/Iris/iris.exe",
                 &roots()
             )
             .0,

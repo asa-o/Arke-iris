@@ -132,8 +132,8 @@ mod tests {
 
     use super::*;
 
-    /// Every text of `locales/*.yml` comes out as written there, in every language; on Linux a
-    /// text that has a Linux wording comes out as that.
+    /// Every text of `locales/*.yml` comes out as written there, with this app's name, in every
+    /// language; on Linux a text that has a Linux wording comes out as that.
     #[test]
     fn every_text_comes_out_as_written() {
         let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/locales");
@@ -161,7 +161,7 @@ mod tests {
                 };
                 assert_eq!(
                     Packed.translate(&locale, key).as_deref(),
-                    Some(expected.as_str()),
+                    Some(arke_core::identity::with_app_name(expected).as_str()),
                     "{locale} {key}"
                 );
             }
@@ -171,6 +171,20 @@ mod tests {
         }
         assert_eq!(Packed.translate("en", "no.such.key"), None);
         assert_eq!(Packed.translate("xx", "conflict.go"), None);
+    }
+
+    /// The other crates' texts go into the exe as they are written, so this app's name has to be in
+    /// their files: one taken over from the original Arke still says that.
+    #[test]
+    fn the_other_crates_texts_say_this_apps_name() {
+        for dir in ["core", "remote"] {
+            let dir = format!("{}/../{dir}/locales", env!("CARGO_MANIFEST_DIR"));
+            for (locale, texts) in rust_i18n_support::load_locales(&dir, |_| false) {
+                for (key, text) in &texts {
+                    assert!(!text.contains("Arke"), "{locale} {key}: {text}");
+                }
+            }
+        }
     }
 
     /// A Linux wording stands for a key that exists and keeps its `%{placeholders}`, or the text

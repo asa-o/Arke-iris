@@ -586,7 +586,7 @@ mod tests {
     }
 
     /// Timing for #9, not a check. Run with
-    /// `cargo test -p arke-app --bin arke-nai purge_timing -- --ignored --nocapture`.
+    /// `cargo test -p arke-app --bin iris purge_timing -- --ignored --nocapture`.
     #[test]
     #[ignore = "benchmark: writes 20,000 files to %TEMP%"]
     #[expect(

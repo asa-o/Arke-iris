@@ -4,7 +4,7 @@
 
 //! User settings: pins, favorite tiles, tab layout, density, and the Settings page toggles.
 //!
-//! Stored in `%APPDATA%\Arke-nai\settings.json`, never the registry. Reads and writes happen on background
+//! Stored in `%APPDATA%\Iris\settings.json`, never the registry. Reads and writes happen on background
 //! threads. Startup renders with defaults and updates once the file is read. Writes are debounced to
 //! coalesce bursts, and go to a temp file that is then renamed so a crash cannot leave a broken file.
 //! The file is written only when a setting changes: the recent folders, the last session's windows
@@ -1494,7 +1494,7 @@ pub(crate) struct Settings {
     pub(crate) open_with_extra: Vec<PathBuf>,
     /// Start in the background at Windows sign-in, via a shortcut in the Startup folder (no registry).
     pub(crate) autostart: bool,
-    /// A shortcut in the Start menu (`%APPDATA%\Microsoft\Windows\Start Menu\Programs\Arke-nai.lnk`),
+    /// A shortcut in the Start menu (`%APPDATA%\Microsoft\Windows\Start Menu\Programs\Iris.lnk`),
     /// rewritten at every start so it follows a moved exe. No registry.
     pub(crate) start_menu: bool,
     /// The first-run card offering the Start menu shortcut was answered or dismissed.
@@ -2622,7 +2622,7 @@ fn save_change(
     }
 }
 
-/// `%APPDATA%\Arke-nai\settings.json` (string handling only).
+/// `%APPDATA%\Iris\settings.json` (string handling only).
 pub(crate) fn default_path() -> Option<PathBuf> {
     crate::paths::settings_file()
 }

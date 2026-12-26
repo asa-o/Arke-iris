@@ -15,7 +15,7 @@
 //!   on name the class, and [`run_job`] copes with it next time.
 //! - An all-users install already has the installer's registration: nothing is asked or changed.
 //! - Arke itself never runs as administrator. A separate, short run of the same exe does the
-//!   writing ([`run_cli`]): `arke-nai.exe --register-elevated "<exe>"` or `--unregister-elevated
+//!   writing ([`run_cli`]): `iris.exe --register-elevated "<exe>"` or `--unregister-elevated
 //!   "<exe>"`. It accepts exactly one argument, which must name its own exe, writes or deletes
 //!   only the keys of Arke's class, and exits.
 
@@ -26,9 +26,9 @@ use arke_core::folder_handler::Registry;
 use arke_core::folder_handler::machine::{self, Machine};
 use gpui::{App, BorrowAppContext as _, Global};
 
-/// `arke-nai.exe --register-elevated "<exe>"`: registers the class machine-wide for `<exe>`.
+/// `iris.exe --register-elevated "<exe>"`: registers the class machine-wide for `<exe>`.
 pub(crate) const REGISTER_ARG: &str = "--register-elevated";
-/// `arke-nai.exe --unregister-elevated "<exe>"`: removes what Arke registered for `<exe>`.
+/// `iris.exe --unregister-elevated "<exe>"`: removes what Arke registered for `<exe>`.
 pub(crate) const UNREGISTER_ARG: &str = "--unregister-elevated";
 
 /// The elevated run's exit code when it refused its arguments.
@@ -304,7 +304,7 @@ fn perform(reg: &dyn Registry, job: &Elevated) -> u8 {
     if done.is_ok() { 0 } else { FAILED }
 }
 
-/// `arke-nai.exe --register-elevated "<exe>"` and `--unregister-elevated "<exe>"`, started elevated by
+/// `iris.exe --register-elevated "<exe>"` and `--unregister-elevated "<exe>"`, started elevated by
 /// [`SystemMachine::change`]; `None` for any other command line. Exits 0 when done,
 /// [`REFUSED`] for arguments [`parse`] refuses, [`FAILED`] when the registry refused. Writes no
 /// log (it runs before Arke's log is opened); the Arke that started it logs the exit code.
@@ -330,7 +330,7 @@ pub(super) mod tests {
     use parking_lot::Mutex;
     use std::sync::atomic::{AtomicBool, Ordering};
 
-    const EXE: &str = r"D:\APP\Tool\Arke\arke-nai.exe";
+    const EXE: &str = r"D:\APP\Tool\Arke\iris.exe";
     const SERVER: &str =
         r"Software\Classes\CLSID\{734EC2D4-1B26-43FE-81FC-A2D1B99C8CAE}\LocalServer32";
 
@@ -345,51 +345,45 @@ pub(super) mod tests {
         let own = Path::new(EXE);
         let parse = |list: &[&str]| parse(&args(list), own, false);
         assert_eq!(
-            parse(&["arke-nai.exe", REGISTER_ARG, EXE]),
+            parse(&["iris.exe", REGISTER_ARG, EXE]),
             Ok(Elevated::Register(own.to_path_buf()))
         );
         assert_eq!(
-            parse(&["arke-nai.exe", UNREGISTER_ARG, &EXE.to_lowercase()]),
+            parse(&["iris.exe", UNREGISTER_ARG, &EXE.to_lowercase()]),
             Ok(Elevated::Unregister(own.to_path_buf())),
             "letter case aside"
         );
         let other_program = r"C:\Windows\System32\cmd.exe";
-        let round_about = r"D:\APP\Tool\Arke\..\Arke\arke-nai.exe";
+        let round_about = r"D:\APP\Tool\Arke\..\Arke\iris.exe";
         let script = r"D:\APP\Tool\Arke\arke.bat";
-        let injected = r#"D:\APP\Tool\Arke\arke-nai.exe" --x ""#;
+        let injected = r#"D:\APP\Tool\Arke\iris.exe" --x ""#;
         for (list, why) in [
-            (&["arke-nai.exe", REGISTER_ARG][..], Refused::Arguments),
+            (&["iris.exe", REGISTER_ARG][..], Refused::Arguments),
             (
-                &["arke-nai.exe", REGISTER_ARG, EXE, EXE][..],
+                &["iris.exe", REGISTER_ARG, EXE, EXE][..],
                 Refused::Arguments,
             ),
-            (&["arke-nai.exe", "--register", EXE][..], Refused::Arguments),
+            (&["iris.exe", "--register", EXE][..], Refused::Arguments),
             (
-                &["arke-nai.exe", REGISTER_ARG, other_program][..],
+                &["iris.exe", REGISTER_ARG, other_program][..],
                 Refused::NotThisExe,
             ),
             (
-                &["arke-nai.exe", REGISTER_ARG, round_about][..],
+                &["iris.exe", REGISTER_ARG, round_about][..],
                 Refused::NotThisExe,
             ),
             (
-                &["arke-nai.exe", REGISTER_ARG, "arke-nai.exe"][..],
+                &["iris.exe", REGISTER_ARG, "iris.exe"][..],
                 Refused::NotAnExe,
             ),
-            (
-                &["arke-nai.exe", REGISTER_ARG, script][..],
-                Refused::NotAnExe,
-            ),
-            (
-                &["arke-nai.exe", REGISTER_ARG, injected][..],
-                Refused::NotAnExe,
-            ),
-            (&["arke-nai.exe", REGISTER_ARG, ""][..], Refused::NotAnExe),
+            (&["iris.exe", REGISTER_ARG, script][..], Refused::NotAnExe),
+            (&["iris.exe", REGISTER_ARG, injected][..], Refused::NotAnExe),
+            (&["iris.exe", REGISTER_ARG, ""][..], Refused::NotAnExe),
         ] {
             assert_eq!(parse(list), Err(why), "{list:?}");
         }
         assert_eq!(
-            super::parse(&args(&["arke-nai.exe", REGISTER_ARG, EXE]), own, true),
+            super::parse(&args(&["iris.exe", REGISTER_ARG, EXE]), own, true),
             Err(Refused::Portable)
         );
     }
@@ -491,7 +485,7 @@ pub(super) mod tests {
         fake.reg
             .put(class, "AppID", arke_core::folder_handler::ARKE_CLSID);
         fake.reg.put(app_id, "RunAs", machine::RUN_AS);
-        for exe in [EXE, r"C:\Program Files\Arke\arke-nai.exe"] {
+        for exe in [EXE, r"C:\Program Files\Arke\iris.exe"] {
             fake.reg.put(SERVER, "", &format!("\"{exe}\""));
             assert!(!run_job(&fake, Job::Register), "{exe}");
             assert!(!run_job(&fake, Job::Unregister), "{exe}");

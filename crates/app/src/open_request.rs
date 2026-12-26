@@ -163,7 +163,7 @@ pub(crate) fn stopped_text(target: &str) -> String {
     )
 }
 
-/// The file in `%LOCALAPPDATA%\Arke-nai` that counts what the folder verb hands to File Explorer: the
+/// The file in `%LOCALAPPDATA%\Iris` that counts what the folder verb hands to File Explorer: the
 /// `arke.exe` the verb starts each time lives too briefly to count it itself.
 const HAND_BACKS_FILE: &str = "hand-backs.txt";
 

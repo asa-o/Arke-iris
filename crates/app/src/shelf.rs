@@ -10,7 +10,7 @@
 //!   background thread (on activation, after file operations, when the shelf opens). One whose
 //!   drive or server isn't there may well exist: it stays as it was.
 //! - Items moved out of the shelf leave it once the move is done; copies stay.
-//! - Kept across restarts in `%APPDATA%\Arke-nai\shelf.json` (`json_store.rs`; see `folder_views.rs`
+//! - Kept across restarts in `%APPDATA%\Iris\shelf.json` (`json_store.rs`; see `folder_views.rs`
 //!   for why it isn't in `settings.json`).
 
 use std::collections::{HashMap, HashSet};
@@ -221,7 +221,7 @@ pub(crate) struct StoredFile {
     items: Vec<ShelfItem>,
 }
 
-/// `%APPDATA%\Arke-nai\shelf.json`, next to the settings.
+/// `%APPDATA%\Iris\shelf.json`, next to the settings.
 pub(crate) fn default_path() -> Option<PathBuf> {
     crate::paths::roaming_file("shelf.json")
 }

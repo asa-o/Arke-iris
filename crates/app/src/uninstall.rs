@@ -13,8 +13,8 @@
 //! 4. Delete the Start menu and "Start with Windows" shortcuts.
 //! 5. Delete saved SFTP/WebDAV passwords (Credential Manager, `Arke:<host>`).
 //! 6. Clear the taskbar jump list.
-//! 7. Delete `%LOCALAPPDATA%\Arke-nai` (index, log, downloaded updates) and, unless settings are
-//!    kept, `%APPDATA%\Arke-nai` (settings, workspaces, trusted host keys).
+//! 7. Delete `%LOCALAPPDATA%\Iris` (index, log, downloaded updates) and, unless settings are
+//!    kept, `%APPDATA%\Iris` (settings, workspaces, trusted host keys).
 //! 8. Delete the exe once this process has exited (a hidden `cmd` that retries until the file is
 //!    free), unless Scoop or winget installed it: then the package manager owns it. A copy the
 //!    installer put in place is left to its uninstaller, which runs this with `--quiet` first and
@@ -42,7 +42,7 @@ use rust_i18n::t;
 
 use crate::update::PackageManager;
 
-/// `arke-nai.exe --uninstall ...`
+/// `iris.exe --uninstall ...`
 pub(crate) const ARG: &str = "--uninstall";
 const KEEP_SETTINGS: &str = "--keep-settings";
 const QUIET: &str = "--quiet";
@@ -168,20 +168,16 @@ pub(crate) fn other_copies(exe: &Path) -> Vec<PathBuf> {
         .filter_map(|root| {
             crate::platform::windows::read_reg_string(root, SETUP_UNINSTALL_KEY, "InstallLocation")
         })
-        .map(|dir| PathBuf::from(dir).join("arke-nai.exe"))
+        .map(|dir| PathBuf::from(dir).join("iris.exe"))
         .collect();
     if let Some(local) = env("LOCALAPPDATA") {
-        candidates.push(local.join(r"Programs\Arke-nai\arke-nai.exe"));
-        // winget's portable install: Packages\asa-o.Arke-nai_<source>\arke-nai.exe
+        candidates.push(local.join(r"Programs\Iris\iris.exe"));
+        // winget's portable install: Packages\asa-o.Iris_<source>\iris.exe
         if let Ok(dirs) = std::fs::read_dir(local.join(r"Microsoft\WinGet\Packages")) {
             candidates.extend(
                 dirs.flatten()
-                    .filter(|d| {
-                        d.file_name()
-                            .to_string_lossy()
-                            .starts_with("asa-o.Arke-nai_")
-                    })
-                    .map(|d| d.path().join("arke-nai.exe")),
+                    .filter(|d| d.file_name().to_string_lossy().starts_with("asa-o.Iris_"))
+                    .map(|d| d.path().join("iris.exe")),
             );
         }
     }
@@ -195,7 +191,7 @@ pub(crate) fn other_copies(exe: &Path) -> Vec<PathBuf> {
         scoop_roots
             .into_iter()
             .flatten()
-            .map(|root| root.join(r"apps\arke-nai\current\arke-nai.exe")),
+            .map(|root| root.join(r"apps\iris\current\iris.exe")),
     );
     candidates.extend(running_copies());
     distinct_others(exe, candidates)
@@ -265,12 +261,12 @@ pub(crate) enum Step {
     DeleteShortcut(Shortcut, PathBuf),
     ForgetPasswords,
     ClearJumpList,
-    /// `%LOCALAPPDATA%\Arke-nai`: rebuilt by Arke, nothing of the user's.
+    /// `%LOCALAPPDATA%\Iris`: rebuilt by Arke, nothing of the user's.
     DeleteData(PathBuf),
-    /// `%APPDATA%\Arke-nai`: settings, workspaces, trusted host keys.
+    /// `%APPDATA%\Iris`: settings, workspaces, trusted host keys.
     DeleteSettings(PathBuf),
     KeepSettings(PathBuf),
-    /// `%APPDATA%\Arke-nai` kept although it was to be deleted: handing folders back failed, and the
+    /// `%APPDATA%\Iris` kept although it was to be deleted: handing folders back failed, and the
     /// backup of what to put back is in it. Running the removal again can then finish (#360).
     KeepForRetry(PathBuf),
     DeleteExe(PathBuf),
@@ -377,7 +373,7 @@ pub(crate) enum Refused {
     NotArke(PathBuf),
 }
 
-/// Checks that `folder` is Arke's own: `<base>\Arke-nai`, where `base` is an absolute folder below a
+/// Checks that `folder` is Arke's own: `<base>\Iris`, where `base` is an absolute folder below a
 /// drive root and not the folder holding user profiles (`C:\Users`).
 pub(crate) fn check_folder(folder: &Path) -> Result<(), Refused> {
     let refuse = || Refused::NotArke(folder.to_path_buf());
@@ -821,7 +817,7 @@ mod tests {
 
     fn machine(root: &Path) -> Machine {
         Machine {
-            exe: root.join("Tools").join("arke-nai.exe"),
+            exe: root.join("Tools").join("iris.exe"),
             appdata: Some(root.join("Roaming")),
             local_appdata: Some(root.join("Local")),
             manager: None,
@@ -868,20 +864,20 @@ mod tests {
                 Step::DeleteShortcut(
                     Shortcut::StartMenu,
                     PathBuf::from(
-                        r"C:\Users\me\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Arke-nai.lnk"
+                        r"C:\Users\me\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Iris.lnk"
                     )
                 ),
                 Step::DeleteShortcut(
                     Shortcut::Startup,
                     PathBuf::from(
-                        r"C:\Users\me\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup\Arke-nai.lnk"
+                        r"C:\Users\me\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup\Iris.lnk"
                     )
                 ),
                 Step::ForgetPasswords,
                 Step::ClearJumpList,
-                Step::DeleteData(PathBuf::from(r"C:\Users\me\AppData\Local\Arke-nai")),
-                Step::DeleteSettings(PathBuf::from(r"C:\Users\me\AppData\Roaming\Arke-nai")),
-                Step::DeleteExe(PathBuf::from(r"C:\Users\me\AppData\Tools\arke-nai.exe")),
+                Step::DeleteData(PathBuf::from(r"C:\Users\me\AppData\Local\Iris")),
+                Step::DeleteSettings(PathBuf::from(r"C:\Users\me\AppData\Roaming\Iris")),
+                Step::DeleteExe(PathBuf::from(r"C:\Users\me\AppData\Tools\iris.exe")),
             ]
         );
     }
@@ -891,7 +887,7 @@ mod tests {
     #[test]
     fn another_copy_keeps_what_is_shared() {
         let root = Path::new(r"C:\Users\me\AppData");
-        let other = PathBuf::from(r"C:\Users\me\AppData\Local\Programs\Arke-nai\arke-nai.exe");
+        let other = PathBuf::from(r"C:\Users\me\AppData\Local\Programs\Iris\iris.exe");
         let mut m = machine(root);
         m.service = true;
         m.others = vec![other.clone()];
@@ -904,22 +900,22 @@ mod tests {
                     Step::KeepShared(other.clone()),
                     Step::RestoreFolderHandler {
                         settings: Some(PathBuf::from(
-                            r"C:\Users\me\AppData\Roaming\Arke-nai\settings.json"
+                            r"C:\Users\me\AppData\Roaming\Iris\settings.json"
                         )),
                     },
                     Step::DeleteShortcut(
                         Shortcut::StartMenu,
                         PathBuf::from(
-                            r"C:\Users\me\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Arke-nai.lnk"
+                            r"C:\Users\me\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Iris.lnk"
                         )
                     ),
                     Step::DeleteShortcut(
                         Shortcut::Startup,
                         PathBuf::from(
-                            r"C:\Users\me\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup\Arke-nai.lnk"
+                            r"C:\Users\me\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup\Iris.lnk"
                         )
                     ),
-                    Step::DeleteExe(PathBuf::from(r"C:\Users\me\AppData\Tools\arke-nai.exe")),
+                    Step::DeleteExe(PathBuf::from(r"C:\Users\me\AppData\Tools\iris.exe")),
                 ]
             );
         }
@@ -942,9 +938,9 @@ mod tests {
         let tmp_dir = tempfile::tempdir().unwrap();
         let dir = tmp_dir.path().to_path_buf();
         let (me, other, missing) = (
-            dir.join("a").join("arke-nai.exe"),
-            dir.join("b").join("arke-nai.exe"),
-            dir.join("c").join("arke-nai.exe"),
+            dir.join("a").join("iris.exe"),
+            dir.join("b").join("iris.exe"),
+            dir.join("c").join("iris.exe"),
         );
         for exe in [&me, &other] {
             std::fs::create_dir_all(exe.parent().unwrap()).unwrap();
@@ -957,17 +953,17 @@ mod tests {
 
     #[test]
     fn matches_its_own_exe_only() {
-        let exe = Path::new(r"C:\Users\me\AppData\Local\Programs\Arke-nai\arke-nai.exe");
+        let exe = Path::new(r"C:\Users\me\AppData\Local\Programs\Iris\iris.exe");
         assert!(crate::instance::same_file(
-            Path::new(r"c:\users\ME\appdata\local\programs\arke-nai\ARKE-NAI.EXE"),
+            Path::new(r"c:\users\ME\appdata\local\programs\iris\IRIS.EXE"),
             exe
         ));
         assert!(!crate::instance::same_file(
-            Path::new(r"D:\Arke\arke-nai.exe"),
+            Path::new(r"D:\Arke\iris.exe"),
             exe
         ));
         assert!(!crate::instance::same_file(
-            Path::new(r"C:\Users\me\AppData\Local\Programs\Arke-nai\arke-nai.exe.old"),
+            Path::new(r"C:\Users\me\AppData\Local\Programs\Iris\iris.exe.old"),
             exe
         ));
     }
@@ -976,7 +972,7 @@ mod tests {
     fn leaves_an_installed_copy_to_its_uninstaller() {
         let root = Path::new(r"C:\Users\me\AppData");
         let mut m = machine(root);
-        m.exe = PathBuf::from(r"C:\Users\me\AppData\Local\Programs\Arke-nai\arke-nai.exe");
+        m.exe = PathBuf::from(r"C:\Users\me\AppData\Local\Programs\Iris\iris.exe");
         m.setup = true;
         let steps = plan(&m, false);
         assert_eq!(steps.last(), Some(&Step::LeaveToSetup));
@@ -986,7 +982,7 @@ mod tests {
                 .any(|s| matches!(s, Step::DeleteShortcut(Shortcut::StartMenu, _))),
             "the installer's shortcut goes with its uninstaller"
         );
-        assert!(steps.contains(&Step::DeleteSettings(root.join("Roaming").join("Arke-nai"))));
+        assert!(steps.contains(&Step::DeleteSettings(root.join("Roaming").join("Iris"))));
         assert!(
             steps
                 .iter()
@@ -998,7 +994,7 @@ mod tests {
     fn keeps_settings_and_package_managed_exes() {
         let root = Path::new(r"C:\Users\me\AppData");
         let mut m = machine(root);
-        m.exe = PathBuf::from(r"C:\Users\me\scoop\apps\arke-nai\current\arke-nai.exe");
+        m.exe = PathBuf::from(r"C:\Users\me\scoop\apps\iris\current\iris.exe");
         m.manager = crate::update::package_manager_for(&m.exe, &[]);
         let steps = plan(&m, true);
         assert!(
@@ -1007,11 +1003,11 @@ mod tests {
         );
         assert!(steps.contains(&Step::RestoreFolderHandler {
             settings: Some(PathBuf::from(
-                r"C:\Users\me\AppData\Roaming\Arke-nai\settings.json"
+                r"C:\Users\me\AppData\Roaming\Iris\settings.json"
             ))
         }));
         assert!(steps.contains(&Step::KeepSettings(PathBuf::from(
-            r"C:\Users\me\AppData\Roaming\Arke-nai"
+            r"C:\Users\me\AppData\Roaming\Iris"
         ))));
         assert!(
             !steps.iter().any(|s| matches!(s, Step::DeleteSettings(_))),
@@ -1022,14 +1018,14 @@ mod tests {
         assert_eq!(steps.last(), Some(&Step::KeepExe(PackageManager::Scoop)));
         // winget's portable folder too; a plain folder is Arke's to delete.
         let winget = PathBuf::from(
-            r"C:\Users\me\AppData\Local\Microsoft\WinGet\Packages\asa-o.Arke-nai_x\arke-nai.exe",
+            r"C:\Users\me\AppData\Local\Microsoft\WinGet\Packages\asa-o.Iris_x\iris.exe",
         );
         m.manager = crate::update::package_manager_for(&winget, &[]);
         assert_eq!(
             plan(&m, false).last(),
             Some(&Step::KeepExe(PackageManager::Winget))
         );
-        m.exe = PathBuf::from(r"D:\Apps\Arke\arke-nai.exe");
+        m.exe = PathBuf::from(r"D:\Apps\Arke\iris.exe");
         m.manager = crate::update::package_manager_for(&m.exe, &[]);
         assert_eq!(
             plan(&m, false).last(),
@@ -1051,23 +1047,23 @@ mod tests {
                 .any(|s| matches!(s, Step::DeleteShortcut(..) | Step::DeleteSettings(_)))
         );
         assert!(steps.contains(&Step::DeleteData(PathBuf::from(
-            r"C:\Temp\arke-test\Local\Arke-nai"
+            r"C:\Temp\arke-test\Local\Iris"
         ))));
     }
 
     #[test]
     fn refuses_folders_that_are_not_arkes_own() {
-        assert!(check_folder(Path::new(r"C:\Users\me\AppData\Roaming\Arke-nai")).is_ok());
-        assert!(check_folder(Path::new(r"C:\Users\me\AppData\Local\arke-nai")).is_ok());
+        assert!(check_folder(Path::new(r"C:\Users\me\AppData\Roaming\Iris")).is_ok());
+        assert!(check_folder(Path::new(r"C:\Users\me\AppData\Local\iris")).is_ok());
         for bad in [
-            r"C:\Arke-nai",
+            r"C:\Iris",
             r"C:\",
             r"C:\Users\me\AppData\Roaming",
-            r"C:\Users\Arke-nai",
-            r"Arke-nai",
-            r"AppData\Arke-nai",
-            r"C:\Users\me\AppData\Roaming\Arke-nai\..",
-            r"C:\Users\me\AppData\Roaming\Arke-naive",
+            r"C:\Users\Iris",
+            r"Iris",
+            r"AppData\Iris",
+            r"C:\Users\me\AppData\Roaming\Iris\..",
+            r"C:\Users\me\AppData\Roaming\Irises",
             // The original Arke's.
             r"C:\Users\me\AppData\Roaming\Arke",
             r"C:\Users\me\AppData\Local\Arke",
@@ -1081,7 +1077,7 @@ mod tests {
         let tmp_dir = tempfile::tempdir().unwrap();
         let root = tmp_dir.path().to_path_buf();
         let roaming = root.join("Roaming");
-        let arke = roaming.join("Arke-nai");
+        let arke = roaming.join("Iris");
         std::fs::create_dir_all(arke.join("sub")).unwrap();
         std::fs::write(arke.join("settings.json"), b"{}").unwrap();
         std::fs::write(arke.join("sub").join("x.json"), b"{}").unwrap();
@@ -1101,17 +1097,15 @@ mod tests {
 
     #[test]
     fn exe_deletion_quotes_the_path_and_retries() {
-        let exe = Path::new(r"C:\Program Files (x86)\My Tools & Co\arke-nai.exe");
+        let exe = Path::new(r"C:\Program Files (x86)\My Tools & Co\iris.exe");
         assert!(check_exe(exe).is_ok());
         let command = delete_exe_command(exe);
-        assert!(
-            command.contains(r#"del /f /q "C:\Program Files (x86)\My Tools & Co\arke-nai.exe""#)
-        );
-        assert!(command.contains(r#""C:\Program Files (x86)\My Tools & Co\arke-nai.exe.old""#));
+        assert!(command.contains(r#"del /f /q "C:\Program Files (x86)\My Tools & Co\iris.exe""#));
+        assert!(command.contains(r#""C:\Program Files (x86)\My Tools & Co\iris.exe.old""#));
         assert!(command.contains("for /l %i in (1,1,60)"));
-        assert!(check_exe(Path::new(r"C:\x\100%\arke-nai.exe")).is_err());
+        assert!(check_exe(Path::new(r"C:\x\100%\iris.exe")).is_err());
         assert!(check_exe(Path::new(r"C:\x\arke.dll")).is_err());
-        assert!(check_exe(Path::new(r"arke-nai.exe")).is_err());
+        assert!(check_exe(Path::new(r"iris.exe")).is_err());
     }
 
     #[test]
@@ -1140,7 +1134,7 @@ mod tests {
     /// as planned, and nothing else changes.
     #[test]
     fn the_settings_stay_when_folders_were_not_handed_back() {
-        let settings = PathBuf::from(r"C:\Users\me\AppData\Roaming\Arke-nai");
+        let settings = PathBuf::from(r"C:\Users\me\AppData\Roaming\Iris");
         assert_eq!(
             after_restore(Step::DeleteSettings(settings.clone()), true),
             Step::KeepForRetry(settings.clone())
@@ -1149,17 +1143,14 @@ mod tests {
             after_restore(Step::DeleteSettings(settings.clone()), false),
             Step::DeleteSettings(settings.clone())
         );
-        let data = PathBuf::from(r"C:\Users\me\AppData\Local\Arke-nai");
+        let data = PathBuf::from(r"C:\Users\me\AppData\Local\Iris");
         assert_eq!(
             after_restore(Step::DeleteData(data.clone()), true),
             Step::DeleteData(data)
         );
-        assert!(label(&Step::KeepForRetry(settings.clone())).contains(r"Roaming\Arke"));
+        assert!(label(&Step::KeepForRetry(settings.clone())).contains(r"Roaming\Iris"));
         assert!(matches!(
-            run_step(
-                &Step::KeepForRetry(settings),
-                Path::new(r"C:\x\arke-nai.exe")
-            ),
+            run_step(&Step::KeepForRetry(settings), Path::new(r"C:\x\iris.exe")),
             Outcome::Skipped(_)
         ));
     }

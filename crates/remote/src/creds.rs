@@ -3,7 +3,7 @@
 // Additional terms under section 7 of the license: see NOTICE.
 
 //! Saved passwords: Windows Credential Manager, generic credential
-//! `Arke-nai:<scheme>://<user>@<host>:<port>`, written only when the user ticks "Remember". Never in
+//! `Iris:<scheme>://<user>@<host>:<port>`, written only when the user ticks "Remember". Never in
 //! settings or any file of Arke's.
 
 use arke_core::remote::RemoteUrl;
@@ -35,7 +35,7 @@ impl SecretStore for NoSecrets {
     fn forget(&self, _: &RemoteUrl) {}
 }
 
-/// Credential Manager target name: `Arke-nai:<scheme>://<user>@<host>:<port>`, so a password is only
+/// Credential Manager target name: `Iris:<scheme>://<user>@<host>:<port>`, so a password is only
 /// read back for the location it was saved for.
 pub fn target_name(url: &RemoteUrl) -> String {
     let host = if url.host.contains(':') {
@@ -88,8 +88,8 @@ pub fn owners_of_host_passwords(places: &[RemoteUrl]) -> Vec<&RemoteUrl> {
     owners
 }
 
-/// Prefix of every target name Arke writes (`Arke-nai:...`).
-pub const TARGET_PREFIX: &str = "Arke-nai:";
+/// Prefix of every target name Arke writes (`Iris:...`).
+pub const TARGET_PREFIX: &str = "Iris:";
 
 /// Whether a Credential Manager target name is one of Arke's (case as Windows compares them).
 #[must_use]
@@ -326,7 +326,7 @@ mod tests {
     fn a_password_is_saved_for_its_location() {
         assert_eq!(
             target_name(&url("sftp://bob@NAS.local/home")),
-            "Arke-nai:sftp://bob@nas.local:22"
+            "Iris:sftp://bob@nas.local:22"
         );
         let names = [
             target_name(&url("sftp://bob@nas.local")),
@@ -342,7 +342,7 @@ mod tests {
         }
         assert_eq!(
             target_name(&url("sftp://bob@[::1]:2222")),
-            "Arke-nai:sftp://bob@[::1]:2222"
+            "Iris:sftp://bob@[::1]:2222"
         );
     }
 
@@ -362,7 +362,7 @@ mod tests {
             .into_iter()
             .map(target_name)
             .collect();
-        assert_eq!(owners, ["Arke-nai:sftp://bob@solo.local:22"]);
+        assert_eq!(owners, ["Iris:sftp://bob@solo.local:22"]);
     }
 
     #[cfg(windows)]
@@ -383,12 +383,12 @@ mod tests {
 
     #[test]
     fn only_arke_targets_are_forgotten() {
-        assert!(is_arke_target("Arke-nai:nas.local"));
+        assert!(is_arke_target("Iris:nas.local"));
         // The original Arke's passwords are not this app's to remove.
         assert!(!is_arke_target("Arke:nas.local"));
-        assert!(is_arke_target("arke-nai:files.example.com"));
-        assert!(!is_arke_target("Arke-nai:"));
-        assert!(!is_arke_target("Arke-naive:host"));
+        assert!(is_arke_target("iris:files.example.com"));
+        assert!(!is_arke_target("Iris:"));
+        assert!(!is_arke_target("Irises:host"));
         assert!(!is_arke_target("git:https://github.com"));
         assert!(!is_arke_target("Ark"));
     }

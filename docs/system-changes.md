@@ -2,24 +2,24 @@
 
 Nothing unless you ask. This page lists what each choice changes and how it is undone.
 
-This fork, Arke-nai, has names of its own on Windows for everything below, so it runs beside the
+This fork, Iris, has names of its own on Windows for everything below, so it runs beside the
 original Arke without touching its settings, saved passwords, search service or updates. The one thing
 both can ask for is the same: which program opens folders. Turn "Open folders in Arke" on in only one
 of them.
 
 ## Files and shortcuts
 
-- Settings live in `%APPDATA%\Arke-nai`; the search index, the log and downloaded updates in
-  `%LOCALAPPDATA%\Arke-nai`, and so do the names and icons of the items other programs had in the last
+- Settings live in `%APPDATA%\Iris`; the search index, the log and downloaded updates in
+  `%LOCALAPPDATA%\Iris`, and so do the names and icons of the items other programs had in the last
   context menus, without names of files. Nothing is kept of those while "Remember folders you visit" is
   off.
 - "Start when I sign in to Windows" is a shortcut in your Startup folder, and "Show Arke in the Start
   menu" one in your Start menu folder.
 - Passwords for SFTP, WebDAV and FTP locations go to Windows Credential Manager, and only when you tick
   "Remember".
-- Tags you put on a file or folder are kept in `%APPDATA%\Arke-nai\tags.jsonl`, and their names and colors
+- Tags you put on a file or folder are kept in `%APPDATA%\Iris\tags.jsonl`, and their names and colors
   with the item itself, so they are found again when another program moves it: on NTFS and ReFS drives
-  and most file servers in a stream beside its data, `arke-nai.tags`, on Linux in the attribute
+  and most file servers in a stream beside its data, `iris.tags`, on Linux in the attribute
   `user.xdg.tags`. The contents and the date modified stay as they are. Taking the last tag off takes
   it away. Items of sync folders and online-only files get none. On a shared folder, others who look
   for it can read it. It stays with tagged items after Arke is removed; other programs ignore it.
@@ -37,7 +37,7 @@ approval; it also writes the COM class described below.
 Settings › Search › Live updates installs a small Windows service, with administrator approval. It
 reads only the file system's change journal and master file table, never file contents, and never
 reports names inside other users' profile folders. Windows keeps it under
-`HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\ArkeNaiIndex`. You can remove it from the same
+`HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\IrisIndex`. You can remove it from the same
 place.
 
 ## Open folders in Arke
@@ -57,8 +57,8 @@ register Arke's folder-open COM class under `HKEY_LOCAL_MACHINE\Software\Classes
 `{734EC2D4-1B26-43FE-81FC-A2D1B99C8CAE}`, with "run as the signed-in user", so Arke never runs as
 administrator). Declined, only those programs keep using File Explorer.
 
-**Undoing it.** Whatever was there before is saved to `%APPDATA%\Arke-nai\folder-handler-backup.json` and
-put back exactly when you turn the setting off or run `arke-nai --restore-explorer`. Turning it off or
+**Undoing it.** Whatever was there before is saved to `%APPDATA%\Iris\folder-handler-backup.json` and
+put back exactly when you turn the setting off or run `iris --restore-explorer`. Turning it off or
 removing Arke asks to remove the COM class again.
 
 **A copy you didn't install** (an exe run from where you downloaded or copied it, not the
@@ -72,7 +72,7 @@ administrator need the approval again for that place ("Fix" under the setting).
 **A portable copy** (with a `data` folder or a `portable` file next to it) never registers anything,
 and shows the setting off. When it starts and finds folders registered to an Arke exe that is gone,
 or to itself (registered before it was made portable), it puts back what was there before, as
-`arke-nai --restore-explorer` does, and turns that copy's setting off; another program's values and
+`iris --restore-explorer` does, and turns that copy's setting off; another program's values and
 another copy of Arke that is still there are left alone.
 
 Arke also keeps watching for new File Explorer windows for the cases the registration can't reach,
@@ -146,15 +146,15 @@ only downloads signed with its own key, so a mirror or proxy can't slip in a cha
 Settings › About and updates › **Remove Arke from this PC**. It turns off "Open folders in Arke" and
 puts the previous folder handler back, removes the search service if you installed it (Windows asks
 for administrator approval for that part), the shortcuts, saved SFTP, WebDAV and FTP passwords, the jump
-list, `%LOCALAPPDATA%\Arke-nai`, `%APPDATA%\Arke-nai` (unless you tick "Keep my settings") and finally the exe
+list, `%LOCALAPPDATA%\Iris`, `%APPDATA%\Iris` (unless you tick "Keep my settings") and finally the exe
 itself, then shows what it removed.
 
-From a terminal or a script: `arke-nai --uninstall`, with `--keep-settings`, `--quiet` (no dialogs, only
+From a terminal or a script: `iris --uninstall`, with `--keep-settings`, `--quiet` (no dialogs, only
 the administrator prompt) or `--dry-run` (only lists what it would remove). Installed with Scoop?
-`arke-nai --uninstall` leaves the exe to it; remove it with `scoop uninstall arke-nai`.
+`iris --uninstall` leaves the exe to it; remove it with `scoop uninstall iris`.
 
 Removing an installed Arke by hand instead? Turn "Open folders in Arke" off (or run
-`arke-nai --restore-explorer`) **before** deleting the exe, so folders keep opening in File Explorer:
+`iris --restore-explorer`) **before** deleting the exe, so folders keep opening in File Explorer:
 Windows starts the exe from where it was registered and doesn't fall back to File Explorer when it is
-gone. Already deleted it and folders don't open? Run `arke-nai --restore-explorer` with any copy of Arke,
+gone. Already deleted it and folders don't open? Run `iris --restore-explorer` with any copy of Arke,
 a portable one too.

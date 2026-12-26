@@ -250,7 +250,7 @@ fn about_legal() -> AnyElement {
         .into_any_element()
 }
 
-/// "Licenses": writes the embedded license texts and notices to `%LOCALAPPDATA%\Arke-nai` as a `.txt`,
+/// "Licenses": writes the embedded license texts and notices to `%LOCALAPPDATA%\Iris` as a `.txt`,
 /// which every PC can open (Notepad by default), and opens it. Written on a background thread.
 fn open_licenses(cx: &mut gpui::App) {
     let written = cx.background_spawn(async {
