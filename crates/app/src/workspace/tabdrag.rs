@@ -327,16 +327,26 @@ impl Workspace {
         if over == from || self.tab_drag.moved || self.is_right(over) != self.is_right(from) {
             return;
         }
-        let horizontal = Self::horizontal_tabs(cx);
+        // From the strip over the pinned tabs the sidebar lists: it is pinned once it is let go
+        // there (`drop_tab_on_pins`).
+        let on_strip = self.on_strip(over);
+        if !on_strip && self.on_strip(from) {
+            return;
+        }
+        let horizontal = Self::horizontal_tabs(cx) && on_strip;
         let p = e.event.position;
         let b = e.bounds;
         // The cursor must be on the tab strip (within this tab on the cross axis), and among the
         // tabs: on its way up to the favorites over the sidebar, the tab stays where it is.
-        let among_tabs = self
-            .tab_layout
-            .borrow()
-            .area()
-            .is_none_or(|area| area.contains(&p));
+        let area = {
+            let layout = self.tab_layout.borrow();
+            if on_strip {
+                layout.area()
+            } else {
+                layout.pins()
+            }
+        };
+        let among_tabs = area.is_none_or(|area| area.contains(&p));
         let inside = among_tabs
             && if horizontal {
                 p.y >= b.top() && p.y <= b.bottom()
@@ -411,7 +421,9 @@ impl Workspace {
         let Some(id) = self.tabs.get(from).map(|t| t.id) else {
             return;
         };
-        if let Some(right) = right.filter(|&right| self.is_right(from) != right) {
+        if !self.on_strip(from) {
+            self.unpin_onto_strip(from, right, window, cx);
+        } else if let Some(right) = right.filter(|&right| self.is_right(from) != right) {
             self.tab_to_strip(from, right, window.mouse_position(), window, cx);
         } else if end {
             // The tabs after it slide over.
@@ -419,6 +431,55 @@ impl Workspace {
             self.move_tab(from, self.tabs.len(), cx);
         }
         // It glides from under the pointer into its place.
+        self.tab_drag.tabs.settle(id, window.mouse_position(), 1.);
+        cx.notify();
+    }
+
+    /// The pinned tab `from`, which the sidebar lists, let go on the strip of side `right`
+    /// (`None`: the only strip): it is an ordinary tab from there on, between the ones under the
+    /// pointer.
+    fn unpin_onto_strip(
+        &mut self,
+        from: usize,
+        right: Option<bool>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let id = self.tabs[from].id;
+        let at = window.mouse_position();
+        let side = self.is_right(from);
+        // Before the tab at `slot`, which stays where it is as this one leaves the pinned ones.
+        let slot = self.strip_index(at, side, cx);
+        self.tab_drag.tabs.moving();
+        self.toggle_pin(from, cx);
+        let Some(now) = self.tabs.iter().position(|t| t.id == id) else {
+            return;
+        };
+        match right.filter(|&right| right != side) {
+            Some(right) => self.tab_to_strip(now, right, at, window, cx),
+            None => {
+                self.move_tab(now, slot.saturating_sub(1), cx);
+            }
+        }
+    }
+
+    /// A tab let go on the pinned ones the sidebar lists while the others are on top: one from the
+    /// strip is pinned, last of its side's; one of them stays where the drag has it.
+    pub(super) fn drop_tab_on_pins(
+        &mut self,
+        dragged: &DraggedTab,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        // The tab may already have moved during the drag; use its current index.
+        let from = self.tab_drag.tab.take().unwrap_or(dragged.ix);
+        let Some(id) = self.tabs.get(from).map(|t| t.id) else {
+            return;
+        };
+        if self.on_strip(from) {
+            self.tab_drag.tabs.moving();
+            self.toggle_pin(from, cx);
+        }
         self.tab_drag.tabs.settle(id, window.mouse_position(), 1.);
         cx.notify();
     }
@@ -638,7 +699,12 @@ impl Sidebar {
             // glides into its place. Taken by the slot, which is there for its own tab too (the
             // dragged tab is hidden, and a hidden tab takes no drop).
             .on_drop(self.on_window(move |this, dragged: &DraggedTab, window, cx| {
-                let over = this.tabs.iter().find(|t| t.id == id);
+                let over = this.tabs.iter().position(|t| t.id == id);
+                if over.is_some_and(|ix| !this.on_strip(ix)) {
+                    this.drop_tab_on_pins(dragged, window, cx);
+                    return;
+                }
+                let over = over.and_then(|ix| this.tabs.get(ix));
                 let right = this.sides.as_ref().and(over).map(|t| t.right);
                 this.drop_tab_on_strip(right, false, dragged, window, cx);
             }))

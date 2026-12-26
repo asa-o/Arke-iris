@@ -1078,6 +1078,16 @@ pub(super) static ROWS: &[Row] = &[
         &tabs_sidebar::tab_layout_options(),
         &s.tab_layout
     ))),
+    // On the Tabs card.
+    Row::new(
+        (P::TabsWindows, G::Tabs, 12),
+        "pinned-tabs-in-sidebar",
+        "sidebar.pins_to_side",
+        tabs_sidebar::pinned_tabs,
+    )
+    .sub()
+    .words(&["pin", "top", "side"])
+    .holds(on_off!(pinned_tabs_in_sidebar)),
     // On the Tabs card (#471).
     Row::new(
         (P::TabsWindows, G::Tabs, 15),

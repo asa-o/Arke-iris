@@ -43,6 +43,18 @@ pub(super) fn tab_layout(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEle
     )
 }
 
+/// Under the Tabs card: the pinned tabs in the sidebar while the others are on top. Dimmed with
+/// the tabs in the sidebar, where they all are.
+pub(super) fn pinned_tabs(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    let row = sub_row(
+        t!("sidebar.pins_to_side"),
+        switch("pinned-tabs-in-sidebar", p.s.pinned_tabs_in_sidebar, |st| {
+            st.pinned_tabs_in_sidebar = !st.pinned_tabs_in_sidebar;
+        }),
+    );
+    needs(p.s.tab_layout == TabLayout::Horizontal, row)
+}
+
 /// Under the Tabs card: a double click on a tab closes it, but for a pinned one (#471). Off at
 /// first, so a double click only shows the tab, as before.
 pub(super) fn tab_double_click(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {

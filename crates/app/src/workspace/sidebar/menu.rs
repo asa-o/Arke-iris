@@ -166,7 +166,8 @@ pub(super) const fn menu_glyph(action: &SidebarAction) -> Option<Icon> {
         A::WorkspaceWindow(_) => Icon::External,
         A::UpdateWorkspace(_) => Icon::Refresh,
         A::OpenCommandPalette => Icon::Bolt,
-        A::TabsToSide => Icon::TabsSide,
+        A::TabsToSide | A::PinnedTabsInSidebar(true) => Icon::TabsSide,
+        A::PinnedTabsInSidebar(false) => Icon::TabsTop,
         A::ReopenClosedTab | A::RestoreAllRecycled => Icon::Restore,
         A::ShelfToHere { is_move: true } => Icon::Cut,
         A::WindowMinimize => Icon::WinMin,
@@ -333,6 +334,7 @@ fn access_name(label: &str, action: &SidebarAction) -> Option<&'static str> {
         | A::MoreWorkspaces
         | A::OpenCommandPalette
         | A::TabsToSide
+        | A::PinnedTabsInSidebar(_)
         | A::HideHomePart(_)
         | A::HomeSettings
         | A::Layout(_) => return None,
@@ -415,7 +417,7 @@ const fn menu_group(action: &SidebarAction) -> u8 {
         | A::CopyPath(_)
         | A::Properties(..)
         | A::MoreOptions(_) => 3,
-        A::TogglePinTab(_) | A::RenameTab(_) | A::DuplicateTab(_) => 4,
+        A::TogglePinTab(_) | A::RenameTab(_) | A::DuplicateTab(_) | A::PinnedTabsInSidebar(_) => 4,
         A::CloseTab(_)
         | A::CloseOtherTabs(_)
         | A::CloseTabsAfter(_)
@@ -1855,6 +1857,9 @@ impl Workspace {
             t!("sidebar.duplicate_tab").to_string().into(),
             SidebarAction::DuplicateTab(ix),
         ));
+        if pinned && Self::horizontal_tabs(cx) {
+            items.push(Self::pinned_tabs_row(cx));
+        }
         items.extend(folder);
         // Its key (Ctrl+W) is on the right of the row (`menu_shortcut`).
         items.push(row(t!("sidebar.close_tab"), SidebarAction::CloseTab(ix)));
@@ -1870,7 +1875,8 @@ impl Workspace {
                 SidebarAction::CloseOtherTabs(ix),
             ));
         }
-        if closes(ix + 1..side.end) {
+        // Listed in the sidebar, a pinned tab has none of the others after it.
+        if self.on_strip(ix) && closes(ix + 1..side.end) {
             // The vertical list has them below the tab, the strip to its right.
             let label = if Self::horizontal_tabs(cx) {
                 t!("sidebar.close_tabs_right")

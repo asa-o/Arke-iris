@@ -54,6 +54,7 @@ mod groups;
 mod layout;
 mod menu;
 mod pin_drag;
+mod pinned_tabs;
 mod sections;
 mod submenu;
 mod tabs;
@@ -133,6 +134,9 @@ pub(super) enum SidebarAction {
     /// Names a pinned tab in place.
     RenameTab(usize),
     TogglePinTab(usize),
+    /// With the tabs on top: the pinned ones are listed in the sidebar (`true`), or on the strip
+    /// with the others.
+    PinnedTabsInSidebar(bool),
     ReopenClosedTab,
     /// The tab goes to the window's other side, or with one folder shown beside it (#2089).
     TabToOtherSide(usize),
@@ -476,6 +480,22 @@ pub(super) struct TabsSnapshot {
     pub(super) reorder: Rc<crate::reorder::Reorder<u64>>,
     /// Where the tabs are drawn (`Workspace::tab_layout`).
     pub(super) layout: Rc<std::cell::RefCell<super::tabmove::TabLayoutCache>>,
+    /// The tabs are on top, but for the pinned ones, which the sidebar lists.
+    pub(super) pins_aside: bool,
+}
+
+impl TabsSnapshot {
+    /// Tab `ix` is a pinned one the sidebar lists while the others are on top.
+    pub(super) fn is_aside(&self, ix: usize) -> bool {
+        self.pins_aside && self.rows.get(ix).is_some_and(|tab| tab.pinned)
+    }
+
+    /// The tabs [`Self::is_aside`] says yes to, by their places.
+    pub(super) fn aside(&self) -> Vec<usize> {
+        (0..self.rows.len())
+            .filter(|&ix| self.is_aside(ix))
+            .collect()
+    }
 }
 
 impl PartialEq for TabsSnapshot {
@@ -486,6 +506,7 @@ impl PartialEq for TabsSnapshot {
             && self.dragged == other.dragged
             && Rc::ptr_eq(&self.reorder, &other.reorder)
             && Rc::ptr_eq(&self.layout, &other.layout)
+            && self.pins_aside == other.pins_aside
     }
 }
 
@@ -629,6 +650,8 @@ pub(crate) struct Sidebar {
     /// The highlight of the active tab, in the sidebar's list or on the strip, the same way; the
     /// second one for the right side's strip.
     pub(super) tabs_glide: [crate::motion::Glide<u64>; 2],
+    /// The same among the pinned tabs listed here while the others are on top.
+    pub(super) pins_glide: crate::motion::Glide<u64>,
     /// While the layout editor is open, the rows of the places' lists slide to their new places
     /// as its sections, or the drives and folders in them, change order (`edit_layout.rs`).
     pub(super) sections_flip: std::rc::Rc<crate::motion::Flip<SectionRow>>,
@@ -709,6 +732,7 @@ impl Sidebar {
             keys: super::sidebar_keys::SidebarKeys::default(),
             places_glide: crate::motion::Glide::default(),
             tabs_glide: Default::default(),
+            pins_glide: crate::motion::Glide::default(),
             sections_flip: std::rc::Rc::default(),
             place_starts: std::cell::RefCell::default(),
             sections_flip_on: std::cell::Cell::new(false),
@@ -1225,6 +1249,7 @@ impl Workspace {
             dragged: self.tab_drag.tab,
             reorder: Rc::clone(&self.tab_drag.tabs),
             layout: Rc::clone(&self.tab_layout),
+            pins_aside: self.pins == super::tabstrip::PinnedPlace::Sidebar,
         };
         SidebarProps {
             home_open: self.home_open(),

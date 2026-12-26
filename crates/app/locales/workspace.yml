@@ -1685,6 +1685,60 @@ sidebar.tab_pinned:
   uk: Закріплені
   sk: Pripnuté
   cs: Připnuto
+sidebar.pinned_tabs:
+  en: Pinned tabs
+  zh-TW: 釘選的分頁
+  zh-CN: 固定的标签页
+  de: Angeheftete Registerkarten
+  es: Pestañas ancladas
+  pt-BR: Guias fixadas
+  ja: ピン留めしたタブ
+  ru: "Закрепленные вкладки"
+  fr: "Onglets épinglés"
+  ko: "고정된 탭"
+  th: "แท็บที่ปักหมุด"
+  vi: Thẻ đã ghim
+  it: Schede fissate
+  pl: Przypięte karty
+  uk: Закріплені вкладки
+  sk: Pripnuté karty
+  cs: Připnuté karty
+sidebar.pins_to_side:
+  en: Show pinned tabs in the sidebar
+  zh-TW: 在側邊欄顯示釘選的分頁
+  zh-CN: 在侧边栏显示固定的标签页
+  de: Angeheftete Registerkarten in der Seitenleiste anzeigen
+  es: Mostrar las pestañas ancladas en la barra lateral
+  pt-BR: Mostrar guias fixadas na barra lateral
+  ja: ピン留めしたタブをサイドバーに表示
+  ru: "Показывать закрепленные вкладки на боковой панели"
+  fr: "Afficher les onglets épinglés dans la barre latérale"
+  ko: "고정된 탭을 사이드바에 표시"
+  th: "แสดงแท็บที่ปักหมุดในแถบด้านข้าง"
+  vi: Hiện thẻ đã ghim trong thanh bên
+  it: Mostra le schede fissate nella barra laterale
+  pl: Pokaż przypięte karty na pasku bocznym
+  uk: Показувати закріплені вкладки на бічній панелі
+  sk: Zobraziť pripnuté karty na bočnom paneli
+  cs: Zobrazit připnuté karty v bočním panelu
+sidebar.pins_to_top:
+  en: Show pinned tabs on top
+  zh-TW: 在上方顯示釘選的分頁
+  zh-CN: 在顶部显示固定的标签页
+  de: Angeheftete Registerkarten oben anzeigen
+  es: Mostrar las pestañas ancladas arriba
+  pt-BR: Mostrar guias fixadas na parte superior
+  ja: ピン留めしたタブを上部に表示
+  ru: "Показывать закрепленные вкладки вверху"
+  fr: "Afficher les onglets épinglés en haut"
+  ko: "고정된 탭을 위쪽에 표시"
+  th: "แสดงแท็บที่ปักหมุดที่ด้านบน"
+  vi: Hiện thẻ đã ghim ở trên cùng
+  it: Mostra le schede fissate in alto
+  pl: Pokaż przypięte karty na górze
+  uk: Показувати закріплені вкладки вгорі
+  sk: Zobraziť pripnuté karty hore
+  cs: Zobrazit připnuté karty nahoře
 sidebar.add_favorite:
   en: Add to favorites
   zh-TW: 加入最愛
