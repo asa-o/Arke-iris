@@ -2815,7 +2815,7 @@ mod tests {
     }
 
     /// Timing for 10,000 small files in 100 folders, this engine against Windows'. Run with
-    /// `cargo test -p arke-app --bin arke-nai fast_copy_timing -- --ignored --nocapture`.
+    /// `cargo test -p arke-app --bin iris fast_copy_timing -- --ignored --nocapture`.
     #[test]
     #[ignore = "benchmark: writes 20,000 files to %TEMP%"]
     #[expect(

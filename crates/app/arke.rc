@@ -15,11 +15,11 @@ BEGIN
     BLOCK "040904B0"
     BEGIN
       VALUE "CompanyName", "Arke contributors"
-      VALUE "FileDescription", "arke-nai"
+      VALUE "FileDescription", "iris"
       VALUE "FileVersion", "@VERSION@"
-      VALUE "InternalName", "arke-nai"
-      VALUE "OriginalFilename", "arke-nai.exe"
-      VALUE "ProductName", "Arke-nai"
+      VALUE "InternalName", "iris"
+      VALUE "OriginalFilename", "iris.exe"
+      VALUE "ProductName", "Iris"
       VALUE "ProductVersion", "@VERSION@"
     END
   END

@@ -108,17 +108,17 @@ jobs:
           CARGO_TARGET_DIR: target/dist
           CARGO_PROFILE_RELEASE_LTO: thin
           CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
-        run: cargo build --locked --release -p arke-app --bin arke-nai
+        run: cargo build --locked --release -p arke-app --bin iris
       - name: collect
         shell: bash
         run: |
           mkdir -p out
-          cp target/dist/release/arke-nai.exe out/arke-nai.exe
+          cp target/dist/release/iris.exe out/iris.exe
           ls -l out
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: exe-${{ matrix.side }}
-          path: out/arke-nai.exe
+          path: out/iris.exe
           if-no-files-found: error
           retention-days: 1
 
@@ -139,8 +139,8 @@ jobs:
         shell: bash
         run: |
           budget=$(grep -E '^[0-9]+$' .github/perf/exe-size-budget-thin | head -n 1)
-          head_size=$(stat -c %s exe/exe-head/arke-nai.exe)
-          base_size=$(stat -c %s exe/exe-base/arke-nai.exe)
+          head_size=$(stat -c %s exe/exe-head/iris.exe)
+          base_size=$(stat -c %s exe/exe-base/iris.exe)
           delta=$((head_size - base_size))
           mb() { awk -v b="$1" 'BEGIN { printf "%.2f", b / 1048576 }'; }
           {
@@ -180,6 +180,6 @@ jobs:
         env:
           FAIL_ON_REGRESSION: ${{ inputs.fail || vars.PERF_GATE_FAIL }}
         run: |
-          $splat = @{ Base = "$PWD\exe\exe-base\arke-nai.exe"; Head = "$PWD\exe\exe-head\arke-nai.exe" }
+          $splat = @{ Base = "$PWD\exe\exe-base\iris.exe"; Head = "$PWD\exe\exe-head\iris.exe" }
           if ($env:FAIL_ON_REGRESSION -eq 'true') { $splat['Fail'] = $true }
           & .github/perf/bench.ps1 @splat

@@ -31,7 +31,7 @@ fn out(line: &str) {
 }
 
 fn fail(msg: &str) -> ExitCode {
-    let _ = writeln!(std::io::stderr(), "arke-nai-indexd: {msg}");
+    let _ = writeln!(std::io::stderr(), "iris-indexd: {msg}");
     log::error!("{msg}");
     ExitCode::FAILURE
 }
@@ -60,7 +60,7 @@ pub fn run(args: Vec<String>, prefix: Option<&'static str>) -> ExitCode {
     }
     let Some(command) = args.first() else {
         return fail(
-            "usage: arke-nai-indexd install --user <SID> | uninstall | console | probe <drive>",
+            "usage: iris-indexd install --user <SID> | uninstall | console | probe <drive>",
         );
     };
     match command.as_str() {

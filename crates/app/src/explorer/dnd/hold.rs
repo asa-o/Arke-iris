@@ -11,7 +11,7 @@
 //! they found the files gone.
 //!
 //! So dropped files under the temp folder are hard-linked into a folder of Arke's own,
-//! `%TEMP%\Arke-nai drops\<n>`, before the drop returns: the same drive, so nothing is copied and
+//! `%TEMP%\Iris drops\<n>`, before the drop returns: the same drive, so nothing is copied and
 //! it's instant whatever the size. The transfer then moves them from there, and the source can
 //! delete its own copies whenever it likes. Where links aren't possible (a drive without them),
 //! the file is copied instead. Files elsewhere are left as they are.
@@ -76,7 +76,7 @@ pub(crate) fn in_temp_folder<'a>(paths: impl IntoIterator<Item = &'a PathBuf>) -
     paths.into_iter().any(|p| is_within(p, &temp))
 }
 
-/// `%TEMP%\Arke-nai drops` ([`crate::paths::DROPS_DIR`]).
+/// `%TEMP%\Iris drops` ([`crate::paths::DROPS_DIR`]).
 fn drops_root(temp: &Path) -> PathBuf {
     temp.join(crate::paths::DROPS_DIR)
 }

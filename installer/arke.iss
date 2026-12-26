@@ -1,9 +1,9 @@
-﻿; Arke-nai's installer (Inno Setup 6.7.4 or later; 6.6 brought dark mode).
+﻿; Iris's installer (Inno Setup 6.7.4 or later; 6.6 brought dark mode).
 ;
-;   iscc /DAppVersion=0.4.0 /DArch=x64 /DSourceExe=..\dist\arke-nai-0.4.0.exe /O..\dist installer\arke.iss
+;   iscc /DAppVersion=0.4.0 /DArch=x64 /DSourceExe=..\dist\iris-0.4.0.exe /O..\dist installer\arke.iss
 ;
 ; `cargo xtask build` runs this when Inno Setup is installed. It installs for the current user by
-; default (%LOCALAPPDATA%\Programs\Arke-nai, no administrator approval); the first dialog also offers
+; default (%LOCALAPPDATA%\Programs\Iris, no administrator approval); the first dialog also offers
 ; "all users" (Program Files). Besides the files it only writes the uninstall entry Windows lists
 ; under Settings > Apps, and for all users Arke's COM class (see [Registry]).
 ;
@@ -19,17 +19,17 @@
 ; desktop shell (crates/app/src/platform/windows/redirection_guard.rs). An update is per-user and
 ; silent, so the updater turns the mitigation off for it (/NOREDIRECTIONGUARD); an install started
 ; by hand keeps it.
-; Uninstalling runs `arke-nai.exe --uninstall --quiet` first, which undoes what Arke changed itself
+; Uninstalling runs `iris.exe --uninstall --quiet` first, which undoes what Arke changed itself
 ; (the search service, "Open folders in Arke", saved passwords, its data folders). Settings are
 ; kept or removed as asked; /KEEPSETTINGS or /REMOVESETTINGS answer for the in-app "Remove Arke".
 ;
-; The program file goes in as arke-nai.exe.new, is started once to see that it runs, and takes the name
-; arke-nai.exe by two renames, the old one becoming arke-nai.exe.kept (`PutNewIn`). Left to Inno Setup, the
+; The program file goes in as iris.exe.new, is started once to see that it runs, and takes the name
+; iris.exe by two renames, the old one becoming iris.exe.kept (`PutNewIn`). Left to Inno Setup, the
 ; old file is deleted before the new one takes its name, and rolling back doesn't bring it back, so
-; a rename that failed left no Arke at all (#1723); and whatever runs from arke-nai.exe had to be ended
+; a rename that failed left no Arke at all (#1723); and whatever runs from iris.exe had to be ended
 ; first, with the windows of the programs in Arke's menu helper (#1739). A running program can be
 ; renamed, and goes on with the file it started from.
-; When an update fails, the old version is there or goes back, and is started again. If no arke-nai.exe
+; When an update fails, the old version is there or goes back, and is started again. If no iris.exe
 ; can be had at all, folders are handed back to File Explorer. Setup's log is kept as
 ; setup-failed.log beside Arke's own log, and the download's signature is renamed to .failed: no
 ; Arke runs a download without its signature, and one that knows the mark doesn't put that version
@@ -51,7 +51,7 @@
   #define WizardMode "dynamic"
 #endif
 #ifndef SourceExe
-  #error Pass /DSourceExe=<path to arke-nai.exe>
+  #error Pass /DSourceExe=<path to iris.exe>
 #endif
 #if Arch == "arm64"
   #define ArchSuffix "-arm64"
@@ -63,17 +63,17 @@
 
 [Setup]
 AppId={{79B09E94-7B38-4E3C-A7C7-E85FE5045E2C}
-AppName=Arke-nai
+AppName=Iris
 AppVersion={#AppVersion}
-AppVerName=Arke-nai {#AppVersion}
+AppVerName=Iris {#AppVersion}
 AppPublisher=Arke contributors
 AppPublisherURL=https://github.com/asa-o/Arke-nai
 AppSupportURL=https://github.com/asa-o/Arke-nai/issues
 AppUpdatesURL=https://github.com/asa-o/Arke-nai/releases
 VersionInfoVersion={#Copy(AppVersion, 1, Pos("-", AppVersion + "-") - 1)}
-VersionInfoProductName=Arke-nai
-VersionInfoDescription=Arke-nai setup
-DefaultDirName={autopf}\Arke-nai
+VersionInfoProductName=Iris
+VersionInfoDescription=Iris setup
+DefaultDirName={autopf}\Iris
 DisableProgramGroupPage=yes
 DisableReadyPage=yes
 PrivilegesRequired=lowest
@@ -81,10 +81,10 @@ PrivilegesRequiredOverridesAllowed=dialog
 ArchitecturesAllowed={#ArchAllowed}
 ArchitecturesInstallIn64BitMode={#ArchAllowed}
 MinVersion=10.0.17763
-OutputBaseFilename=arke-nai-{#AppVersion}{#ArchSuffix}-setup
+OutputBaseFilename=iris-{#AppVersion}{#ArchSuffix}-setup
 SetupIconFile=..\crates\app\assets\brand\arke.ico
-UninstallDisplayIcon={app}\arke-nai.exe
-UninstallDisplayName=Arke-nai
+UninstallDisplayIcon={app}\iris.exe
+UninstallDisplayName=Iris
 WizardStyle=modern {#WizardMode}
 WizardSizePercent=100
 WizardImageFile=wizard-100.bmp,wizard-125.bmp,wizard-150.bmp,wizard-175.bmp,wizard-200.bmp
@@ -236,106 +236,106 @@ en.SelectTasksLabel2=Select the additional tasks you would like Setup to perform
 #if Arch == "arm64"
 ; What Setup says on a PC `ArchitecturesAllowed` leaves out (a Windows too old has a message of its
 ; own). Its usual text blames the version of Windows (#1507).
-en.WindowsVersionNotSupported=This is the ARM64 version of Arke-nai, for Windows PCs with an ARM processor. This PC needs the other one: arke-nai-setup.exe, on the same download page.
+en.WindowsVersionNotSupported=This is the ARM64 version of Iris, for Windows PCs with an ARM processor. This PC needs the other one: iris-setup.exe, on the same download page.
 #if ZhTw
-zhtw.WindowsVersionNotSupported=這是 Arke-nai 的 ARM64 版，給使用 ARM 處理器的 Windows 電腦。這台電腦要用另一個安裝檔：同一個下載頁的 arke-nai-setup.exe。
+zhtw.WindowsVersionNotSupported=這是 Iris 的 ARM64 版，給使用 ARM 處理器的 Windows 電腦。這台電腦要用另一個安裝檔：同一個下載頁的 iris-setup.exe。
 #endif
 #if ZhCn
-zhcn.WindowsVersionNotSupported=这是 Arke-nai 的 ARM64 版，给使用 ARM 处理器的 Windows 电脑。这台电脑要用另一个安装包：同一个下载页的 arke-nai-setup.exe。
+zhcn.WindowsVersionNotSupported=这是 Iris 的 ARM64 版，给使用 ARM 处理器的 Windows 电脑。这台电脑要用另一个安装包：同一个下载页的 iris-setup.exe。
 #endif
 #if LangJa
-ja.WindowsVersionNotSupported=これは ARM64 版の Arke-nai です。ARM プロセッサを搭載した Windows PC 用です。この PC には別のインストーラー arke-nai-setup.exe が必要です。同じダウンロードページにあります。
+ja.WindowsVersionNotSupported=これは ARM64 版の Iris です。ARM プロセッサを搭載した Windows PC 用です。この PC には別のインストーラー iris-setup.exe が必要です。同じダウンロードページにあります。
 #endif
 #if LangDe
-de.WindowsVersionNotSupported=Dies ist die ARM64-Version von Arke-nai für Windows-PCs mit ARM-Prozessor. Dieser PC benötigt die andere Version: arke-nai-setup.exe auf derselben Download-Seite.
+de.WindowsVersionNotSupported=Dies ist die ARM64-Version von Iris für Windows-PCs mit ARM-Prozessor. Dieser PC benötigt die andere Version: iris-setup.exe auf derselben Download-Seite.
 #endif
 #if LangEs
-es.WindowsVersionNotSupported=Esta es la versión ARM64 de Arke-nai, para PC con Windows y procesador ARM. Este PC necesita la otra: arke-nai-setup.exe, en la misma página de descarga.
+es.WindowsVersionNotSupported=Esta es la versión ARM64 de Iris, para PC con Windows y procesador ARM. Este PC necesita la otra: iris-setup.exe, en la misma página de descarga.
 #endif
 #if LangPtBr
-ptbr.WindowsVersionNotSupported=Esta é a versão ARM64 do Arke-nai, para PCs com Windows e processador ARM. Este PC precisa da outra: arke-nai-setup.exe, na mesma página de download.
+ptbr.WindowsVersionNotSupported=Esta é a versão ARM64 do Iris, para PCs com Windows e processador ARM. Este PC precisa da outra: iris-setup.exe, na mesma página de download.
 #endif
 #if LangRu
-ru.WindowsVersionNotSupported=Это версия Arke-nai для ARM64, предназначенная для компьютеров Windows с процессором ARM. Для этого компьютера нужна другая версия: arke-nai-setup.exe на той же странице загрузки.
+ru.WindowsVersionNotSupported=Это версия Iris для ARM64, предназначенная для компьютеров Windows с процессором ARM. Для этого компьютера нужна другая версия: iris-setup.exe на той же странице загрузки.
 #endif
 #if LangFr
-fr.WindowsVersionNotSupported=Ceci est la version ARM64 d'Arke-nai, pour les PC Windows à processeur ARM. Ce PC a besoin de l'autre version : arke-nai-setup.exe, sur la même page de téléchargement.
+fr.WindowsVersionNotSupported=Ceci est la version ARM64 d'Iris, pour les PC Windows à processeur ARM. Ce PC a besoin de l'autre version : iris-setup.exe, sur la même page de téléchargement.
 #endif
 #if LangKo
-ko.WindowsVersionNotSupported=이 설치 파일은 ARM 프로세서를 사용하는 Windows PC용 Arke-nai ARM64 버전입니다. 이 PC에는 같은 다운로드 페이지에 있는 다른 설치 파일인 arke-nai-setup.exe가 필요합니다.
+ko.WindowsVersionNotSupported=이 설치 파일은 ARM 프로세서를 사용하는 Windows PC용 Iris ARM64 버전입니다. 이 PC에는 같은 다운로드 페이지에 있는 다른 설치 파일인 iris-setup.exe가 필요합니다.
 #endif
 #if LangTh
-th.WindowsVersionNotSupported=นี่คือ Arke-nai รุ่น ARM64 สำหรับพีซี Windows ที่ใช้โปรเซสเซอร์ ARM พีซีเครื่องนี้ต้องใช้อีกรุ่นหนึ่ง คือ arke-nai-setup.exe ในหน้าดาวน์โหลดเดียวกัน
+th.WindowsVersionNotSupported=นี่คือ Iris รุ่น ARM64 สำหรับพีซี Windows ที่ใช้โปรเซสเซอร์ ARM พีซีเครื่องนี้ต้องใช้อีกรุ่นหนึ่ง คือ iris-setup.exe ในหน้าดาวน์โหลดเดียวกัน
 #endif
 #if LangVi
-vi.WindowsVersionNotSupported=Đây là bản ARM64 của Arke-nai, dành cho PC Windows dùng bộ xử lý ARM. PC này cần bản còn lại: arke-nai-setup.exe, trên cùng trang tải xuống.
+vi.WindowsVersionNotSupported=Đây là bản ARM64 của Iris, dành cho PC Windows dùng bộ xử lý ARM. PC này cần bản còn lại: iris-setup.exe, trên cùng trang tải xuống.
 #endif
 #if LangIt
-it.WindowsVersionNotSupported=Questa è la versione ARM64 di Arke-nai, per PC Windows con processore ARM. Questo PC richiede l'altra versione: arke-nai-setup.exe, nella stessa pagina di download.
+it.WindowsVersionNotSupported=Questa è la versione ARM64 di Iris, per PC Windows con processore ARM. Questo PC richiede l'altra versione: iris-setup.exe, nella stessa pagina di download.
 #endif
 #if LangPl
-pl.WindowsVersionNotSupported=To jest wersja ARM64 programu Arke-nai, przeznaczona dla komputerów z systemem Windows i procesorem ARM. Ten komputer wymaga drugiej wersji: arke-nai-setup.exe, na tej samej stronie pobierania.
+pl.WindowsVersionNotSupported=To jest wersja ARM64 programu Iris, przeznaczona dla komputerów z systemem Windows i procesorem ARM. Ten komputer wymaga drugiej wersji: iris-setup.exe, na tej samej stronie pobierania.
 #endif
 #if LangUk
-uk.WindowsVersionNotSupported=Це версія Arke-nai для ARM64, призначена для комп'ютерів Windows із процесором ARM. Цьому комп'ютеру потрібна інша версія: arke-nai-setup.exe на тій самій сторінці завантаження.
+uk.WindowsVersionNotSupported=Це версія Iris для ARM64, призначена для комп'ютерів Windows із процесором ARM. Цьому комп'ютеру потрібна інша версія: iris-setup.exe на тій самій сторінці завантаження.
 #endif
 #if LangSk
-sk.WindowsVersionNotSupported=Toto je verzia Arke-nai pre ARM64, určená pre počítače s Windows a procesorom ARM. Tento počítač potrebuje druhú verziu: arke-nai-setup.exe na tej istej stránke na stiahnutie.
+sk.WindowsVersionNotSupported=Toto je verzia Iris pre ARM64, určená pre počítače s Windows a procesorom ARM. Tento počítač potrebuje druhú verziu: iris-setup.exe na tej istej stránke na stiahnutie.
 #endif
 #if LangCs
-cs.WindowsVersionNotSupported=Toto je verze Arke-nai pro ARM64, určená pro počítače s Windows a procesorem ARM. Tento počítač potřebuje druhou verzi: arke-nai-setup.exe na stejné stránce ke stažení.
+cs.WindowsVersionNotSupported=Toto je verze Iris pro ARM64, určená pro počítače s Windows a procesorem ARM. Tento počítač potřebuje druhou verzi: iris-setup.exe na stejné stránce ke stažení.
 #endif
 #endif
 
 [CustomMessages]
-en.KeepSettings=Keep your Arke-nai settings, pinned folders and workspaces for next time?
+en.KeepSettings=Keep your Iris settings, pinned folders and workspaces for next time?
 #if ZhTw
-zhtw.KeepSettings=要保留 Arke-nai 的設定、釘選的資料夾和工作區，下次安裝時繼續使用嗎？
+zhtw.KeepSettings=要保留 Iris 的設定、釘選的資料夾和工作區，下次安裝時繼續使用嗎？
 #endif
 #if ZhCn
-zhcn.KeepSettings=要保留 Arke-nai 的设置、固定的文件夹和工作区，下次安装时继续使用吗？
+zhcn.KeepSettings=要保留 Iris 的设置、固定的文件夹和工作区，下次安装时继续使用吗？
 #endif
 #if LangJa
-ja.KeepSettings=次回のために、Arke-nai の設定、ピン留めしたフォルダー、ワークスペースを保持しますか？
+ja.KeepSettings=次回のために、Iris の設定、ピン留めしたフォルダー、ワークスペースを保持しますか？
 #endif
 #if LangDe
-de.KeepSettings=Sollen Ihre Arke-nai-Einstellungen, angehefteten Ordner und Arbeitsbereiche für das nächste Mal behalten werden?
+de.KeepSettings=Sollen Ihre Iris-Einstellungen, angehefteten Ordner und Arbeitsbereiche für das nächste Mal behalten werden?
 #endif
 #if LangEs
-es.KeepSettings=¿Quieres conservar la configuración de Arke-nai, las carpetas ancladas y los espacios de trabajo para la próxima vez?
+es.KeepSettings=¿Quieres conservar la configuración de Iris, las carpetas ancladas y los espacios de trabajo para la próxima vez?
 #endif
 #if LangPtBr
-ptbr.KeepSettings=Manter as configurações do Arke-nai, as pastas fixadas e os espaços de trabalho para a próxima vez?
+ptbr.KeepSettings=Manter as configurações do Iris, as pastas fixadas e os espaços de trabalho para a próxima vez?
 #endif
 #if LangRu
-ru.KeepSettings=Сохранить параметры Arke-nai, закреплённые папки и рабочие области для следующего раза?
+ru.KeepSettings=Сохранить параметры Iris, закреплённые папки и рабочие области для следующего раза?
 #endif
 #if LangFr
-fr.KeepSettings=Conserver les paramètres d'Arke-nai, les dossiers épinglés et les espaces de travail pour la prochaine fois ?
+fr.KeepSettings=Conserver les paramètres d'Iris, les dossiers épinglés et les espaces de travail pour la prochaine fois ?
 #endif
 #if LangKo
-ko.KeepSettings=다음에 사용할 수 있도록 Arke-nai 설정, 고정한 폴더, 작업 영역을 보관하시겠습니까?
+ko.KeepSettings=다음에 사용할 수 있도록 Iris 설정, 고정한 폴더, 작업 영역을 보관하시겠습니까?
 #endif
 #if LangTh
-th.KeepSettings=เก็บการตั้งค่า Arke-nai โฟลเดอร์ที่ปักหมุด และพื้นที่ทำงานไว้สำหรับครั้งถัดไปหรือไม่
+th.KeepSettings=เก็บการตั้งค่า Iris โฟลเดอร์ที่ปักหมุด และพื้นที่ทำงานไว้สำหรับครั้งถัดไปหรือไม่
 #endif
 #if LangVi
-vi.KeepSettings=Giữ lại cài đặt Arke-nai, các thư mục đã ghim và không gian làm việc cho lần sau?
+vi.KeepSettings=Giữ lại cài đặt Iris, các thư mục đã ghim và không gian làm việc cho lần sau?
 #endif
 #if LangIt
-it.KeepSettings=Mantenere le impostazioni di Arke-nai, le cartelle fissate e le aree di lavoro per la prossima volta?
+it.KeepSettings=Mantenere le impostazioni di Iris, le cartelle fissate e le aree di lavoro per la prossima volta?
 #endif
 #if LangPl
-pl.KeepSettings=Zachować ustawienia Arke-nai, przypięte foldery i obszary robocze na następny raz?
+pl.KeepSettings=Zachować ustawienia Iris, przypięte foldery i obszary robocze na następny raz?
 #endif
 #if LangUk
-uk.KeepSettings=Зберегти параметри Arke-nai, закріплені папки та робочі області на наступний раз?
+uk.KeepSettings=Зберегти параметри Iris, закріплені папки та робочі області на наступний раз?
 #endif
 #if LangSk
-sk.KeepSettings=Ponechať nastavenia Arke-nai, pripnuté priečinky a pracovné priestory na budúce?
+sk.KeepSettings=Ponechať nastavenia Iris, pripnuté priečinky a pracovné priestory na budúce?
 #endif
 #if LangCs
-cs.KeepSettings=Ponechat nastavení Arke-nai, připnuté složky a pracovní prostory pro příště?
+cs.KeepSettings=Ponechat nastavení Iris, připnuté složky a pracovní prostory pro příště?
 #endif
 
 [Tasks]
@@ -344,41 +344,41 @@ cs.KeepSettings=Ponechat nastavení Arke-nai, připnuté složky a pracovní pro
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Files]
-Source: "{#SourceExe}"; DestDir: "{app}"; DestName: "arke-nai.exe.new"; Flags: ignoreversion; AfterInstall: PutNewIn
+Source: "{#SourceExe}"; DestDir: "{app}"; DestName: "iris.exe.new"; Flags: ignoreversion; AfterInstall: PutNewIn
 
 [UninstallDelete]
-; Setup only knows arke-nai.exe.new.
-Type: files; Name: "{app}\arke-nai.exe"
-Type: files; Name: "{app}\arke-nai.exe.kept*"
+; Setup only knows iris.exe.new.
+Type: files; Name: "{app}\iris.exe"
+Type: files; Name: "{app}\iris.exe.kept*"
 
 [Icons]
 ; The installed copy's AppUserModelID (`crates/platform/src/windows/app_id.rs`): pinned from
 ; these, Arke shares the taskbar button of its windows (#589).
 ; An update makes none (`Updating`): one the user deleted stays deleted, one they moved stays where
-; it is, and one that is there isn't touched (it points at the same arke-nai.exe).
-Name: "{autoprograms}\Arke-nai"; Filename: "{app}\arke-nai.exe"; AppUserModelID: "asa-o.Arke-nai"; Check: IsFirstInstall
-Name: "{autodesktop}\Arke-nai"; Filename: "{app}\arke-nai.exe"; AppUserModelID: "asa-o.Arke-nai"; Tasks: desktopicon; Check: IsFirstInstall
+; it is, and one that is there isn't touched (it points at the same iris.exe).
+Name: "{autoprograms}\Iris"; Filename: "{app}\iris.exe"; AppUserModelID: "asa-o.Iris"; Check: IsFirstInstall
+Name: "{autodesktop}\Iris"; Filename: "{app}\iris.exe"; AppUserModelID: "asa-o.Iris"; Tasks: desktopicon; Check: IsFirstInstall
 
 [Registry]
 ; All users only (#451): "Open folders in Arke" points folders at Arke's COM class from HKCU, but a
 ; program running as administrator doesn't read per-user COM classes, so it got "Class not
 ; registered". The class in HKLM lets it reach Arke; RunAs "Interactive User" makes COM start
-; arke-nai.exe as the signed-in user, never as administrator. On its own (the setting off) nothing uses
+; iris.exe as the signed-in user, never as administrator. On its own (the setting off) nothing uses
 ; it. Uninstalling deletes both keys.
-Root: HKLM; Subkey: "Software\Classes\CLSID\{{734EC2D4-1B26-43FE-81FC-A2D1B99C8CAE}"; ValueType: string; ValueName: ""; ValueData: "Arke-nai"; Flags: uninsdeletekey; Check: IsAdminInstallMode
+Root: HKLM; Subkey: "Software\Classes\CLSID\{{734EC2D4-1B26-43FE-81FC-A2D1B99C8CAE}"; ValueType: string; ValueName: ""; ValueData: "Iris"; Flags: uninsdeletekey; Check: IsAdminInstallMode
 Root: HKLM; Subkey: "Software\Classes\CLSID\{{734EC2D4-1B26-43FE-81FC-A2D1B99C8CAE}"; ValueType: string; ValueName: "AppID"; ValueData: "{{734EC2D4-1B26-43FE-81FC-A2D1B99C8CAE}"; Check: IsAdminInstallMode
-Root: HKLM; Subkey: "Software\Classes\CLSID\{{734EC2D4-1B26-43FE-81FC-A2D1B99C8CAE}\LocalServer32"; ValueType: string; ValueName: ""; ValueData: """{app}\arke-nai.exe"""; Check: IsAdminInstallMode
+Root: HKLM; Subkey: "Software\Classes\CLSID\{{734EC2D4-1B26-43FE-81FC-A2D1B99C8CAE}\LocalServer32"; ValueType: string; ValueName: ""; ValueData: """{app}\iris.exe"""; Check: IsAdminInstallMode
 Root: HKLM; Subkey: "Software\Classes\AppID\{{734EC2D4-1B26-43FE-81FC-A2D1B99C8CAE}"; ValueType: string; ValueName: "RunAs"; ValueData: "Interactive User"; Flags: uninsdeletekey; Check: IsAdminInstallMode
 
 [Run]
 ; Each Arke started here says so (`--from-setup`, and 0 in `--after-update 0`): it starts itself
 ; again through the desktop shell, or the programs it opens stay tied to Setup (#414).
-Filename: "{app}\arke-nai.exe"; Parameters: "--from-setup"; Description: "{cm:LaunchProgram,Arke-nai}"; Flags: nowait postinstall skipifsilent runasoriginaluser
+Filename: "{app}\iris.exe"; Parameters: "--from-setup"; Description: "{cm:LaunchProgram,Iris}"; Flags: nowait postinstall skipifsilent runasoriginaluser
 ; After an update Arke reopens the tabs that were open (`--after-update`; 0: the old process is
 ; already gone, there is nothing to wait for).
-Filename: "{app}\arke-nai.exe"; Parameters: "--after-update 0"; Check: LaunchAfterUpdate; Flags: nowait runasoriginaluser
+Filename: "{app}\iris.exe"; Parameters: "--after-update 0"; Check: LaunchAfterUpdate; Flags: nowait runasoriginaluser
 ; Updated while Arke ran in the background with no window open: back in the background.
-Filename: "{app}\arke-nai.exe"; Parameters: "--from-setup --background"; Check: LaunchInBackground; Flags: nowait runasoriginaluser
+Filename: "{app}\iris.exe"; Parameters: "--from-setup --background"; Check: LaunchInBackground; Flags: nowait runasoriginaluser
 
 [Code]
 const
@@ -392,7 +392,7 @@ var
   Exe, Kept, KeptVersion: String;
   { The new program file is in place and starts. }
   Installed: Boolean;
-  { [Run] starts whatever arke-nai.exe is there, the old one too. }
+  { [Run] starts whatever iris.exe is there, the old one too. }
   StartedByRun: Boolean;
   { An Arke of this install mode is there already (set before anything is installed: Setup writes
     its own entry at the end). }
@@ -450,7 +450,7 @@ begin
   Log(Format('%s to %s: %d', [ExtractFileName(From), ExtractFileName(Target), Ord(Result)]));
 end;
 
-{ Frees the name arke-nai.exe.kept. What an update before left there is deleted, or moved aside while
+{ Frees the name iris.exe.kept. What an update before left there is deleted, or moved aside while
   something still runs from it; the next Arke that starts deletes those too
   (crates/app/src/update.rs, `clean_up_old`). }
 procedure FreeKept;
@@ -552,7 +552,7 @@ var
   Code: Integer;
 begin
   Result := '';
-  Exe := ExpandConstant('{app}\arke-nai.exe');
+  Exe := ExpandConstant('{app}\iris.exe');
   Kept := Exe + '.kept';
   Updating := RegKeyExists(HKA, UninstallKey);
   if not RegQueryStringValue(HKA, UninstallKey, 'DisplayVersion', KeptVersion) then
@@ -564,7 +564,7 @@ begin
   end;
 end;
 
-{ The new program file is there as arke-nai.exe.new (before [Run]): it takes the place of the old one if
+{ The new program file is there as iris.exe.new (before [Run]): it takes the place of the old one if
   it starts, which security software may prevent. On a first install there is nothing to lose. }
 procedure PutNewIn;
 var
@@ -604,7 +604,7 @@ begin
   { Arke would find the download again and put it in by itself, over and over. The file itself is
     in use while Setup runs. }
   Source := ExpandConstant('{srcexe}');
-  if Pos('\arke-nai\updates\', Lowercase(Source)) > 0 then
+  if Pos('\iris\updates\', Lowercase(Source)) > 0 then
   begin
     DeleteFile(Source + '.failed');
     RenameFile(Source + '.minisig', Source + '.failed');
@@ -621,9 +621,9 @@ begin
       Arguments := '--from-setup --background';
     ExecAsOriginalUser(Exe, Arguments, '', SW_SHOWNORMAL, ewNoWait, Code);
   end;
-  Log(Format('Arke-nai was not installed. The version from before is there: %d', [Ord(Back)]));
-  if DirExists(ExpandConstant('{localappdata}\Arke-nai')) then
-    FileCopy(ExpandConstant('{log}'), ExpandConstant('{localappdata}\Arke-nai\setup-failed.log'), False);
+  Log(Format('Iris was not installed. The version from before is there: %d', [Ord(Back)]));
+  if DirExists(ExpandConstant('{localappdata}\Iris')) then
+    FileCopy(ExpandConstant('{log}'), ExpandConstant('{localappdata}\Iris\setup-failed.log'), False);
 end;
 
 { The last thing Setup does, after a failure and a cancel too. }
@@ -672,21 +672,21 @@ begin
     Params := '--uninstall --quiet';
     if KeepSettings then
       Params := Params + ' --keep-settings';
-    Exec(ExpandConstant('{app}\arke-nai.exe'), Params, '', SW_HIDE, ewWaitUntilTerminated, Code);
+    Exec(ExpandConstant('{app}\iris.exe'), Params, '', SW_HIDE, ewWaitUntilTerminated, Code);
     { Arke has quit, but Windows may hold its exe a moment longer: wait until it can go. }
     for I := 1 to 30 do
     begin
-      if not FileExists(ExpandConstant('{app}\arke-nai.exe')) then
+      if not FileExists(ExpandConstant('{app}\iris.exe')) then
         Break;
-      if DeleteFile(ExpandConstant('{app}\arke-nai.exe')) then
+      if DeleteFile(ExpandConstant('{app}\iris.exe')) then
         Break;
       Sleep(500);
     end;
   end;
-  { There was no arke-nai.exe to undo it (#1723): folders would stay with a program that is gone. }
+  { There was no iris.exe to undo it (#1723): folders would stay with a program that is gone. }
   if CurUninstallStep = usPostUninstall then
   begin
-    Exe := ExpandConstant('{app}\arke-nai.exe');
+    Exe := ExpandConstant('{app}\iris.exe');
     if not FileExists(Exe) then
       HandFoldersBack;
   end;

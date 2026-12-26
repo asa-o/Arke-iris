@@ -456,23 +456,23 @@ update.admin_how:
   sk: Ako to nastaviť úplne automaticky
   cs: Jak to nastavit zcela automaticky
 update.admin_reinstall:
-  en: "To update automatically again, reinstall Arke in its default folder (%LOCALAPPDATA%\\Programs\\Arke-nai)."
-  zh-TW: "若要恢復自動更新，請把 Arke 重新安裝到預設資料夾（%LOCALAPPDATA%\\Programs\\Arke-nai）。"
-  zh-CN: "若要恢复自动更新，请将 Arke 重新安装到默认文件夹（%LOCALAPPDATA%\\Programs\\Arke-nai）。"
-  de: "Um wieder automatisch zu aktualisieren, installieren Sie Arke im Standardordner neu (%LOCALAPPDATA%\\Programs\\Arke-nai)."
-  es: "Para volver a actualizar automáticamente, reinstale Arke en su carpeta predeterminada (%LOCALAPPDATA%\\Programs\\Arke-nai)."
-  pt-BR: "Para voltar a atualizar automaticamente, reinstale o Arke na pasta padrão (%LOCALAPPDATA%\\Programs\\Arke-nai)."
-  ja: "自動更新に戻すには、Arke を既定のフォルダー（%LOCALAPPDATA%\\Programs\\Arke-nai）に再インストールしてください。"
-  ru: "Чтобы снова обновляться автоматически, переустановите Arke в папку по умолчанию (%LOCALAPPDATA%\\Programs\\Arke-nai)."
-  fr: "Pour retrouver les mises à jour automatiques, réinstallez Arke dans son dossier par défaut (%LOCALAPPDATA%\\Programs\\Arke-nai)."
-  ko: "다시 자동으로 업데이트하려면 Arke를 기본 폴더(%LOCALAPPDATA%\\Programs\\Arke-nai)에 다시 설치하세요."
-  th: "หากต้องการให้อัปเดตอัตโนมัติอีกครั้ง ให้ติดตั้ง Arke ใหม่ในโฟลเดอร์เริ่มต้น (%LOCALAPPDATA%\\Programs\\Arke-nai)"
-  vi: "Để tự động cập nhật trở lại, hãy cài lại Arke vào thư mục mặc định (%LOCALAPPDATA%\\Programs\\Arke-nai)."
-  it: "Per tornare agli aggiornamenti automatici, reinstalla Arke nella cartella predefinita (%LOCALAPPDATA%\\Programs\\Arke-nai)."
-  pl: "Aby znów aktualizować automatycznie, zainstaluj ponownie Arke w folderze domyślnym (%LOCALAPPDATA%\\Programs\\Arke-nai)."
-  uk: "Щоб знову оновлюватися автоматично, перевстановіть Arke у типову папку (%LOCALAPPDATA%\\Programs\\Arke-nai)."
-  sk: "Ak chcete znova aktualizovať automaticky, nainštalujte Arke znova do predvoleného priečinka (%LOCALAPPDATA%\\Programs\\Arke-nai)."
-  cs: "Chcete-li znovu aktualizovat automaticky, nainstalujte Arke znovu do výchozí složky (%LOCALAPPDATA%\\Programs\\Arke-nai)."
+  en: "To update automatically again, reinstall Arke in its default folder (%LOCALAPPDATA%\\Programs\\Iris)."
+  zh-TW: "若要恢復自動更新，請把 Arke 重新安裝到預設資料夾（%LOCALAPPDATA%\\Programs\\Iris）。"
+  zh-CN: "若要恢复自动更新，请将 Arke 重新安装到默认文件夹（%LOCALAPPDATA%\\Programs\\Iris）。"
+  de: "Um wieder automatisch zu aktualisieren, installieren Sie Arke im Standardordner neu (%LOCALAPPDATA%\\Programs\\Iris)."
+  es: "Para volver a actualizar automáticamente, reinstale Arke en su carpeta predeterminada (%LOCALAPPDATA%\\Programs\\Iris)."
+  pt-BR: "Para voltar a atualizar automaticamente, reinstale o Arke na pasta padrão (%LOCALAPPDATA%\\Programs\\Iris)."
+  ja: "自動更新に戻すには、Arke を既定のフォルダー（%LOCALAPPDATA%\\Programs\\Iris）に再インストールしてください。"
+  ru: "Чтобы снова обновляться автоматически, переустановите Arke в папку по умолчанию (%LOCALAPPDATA%\\Programs\\Iris)."
+  fr: "Pour retrouver les mises à jour automatiques, réinstallez Arke dans son dossier par défaut (%LOCALAPPDATA%\\Programs\\Iris)."
+  ko: "다시 자동으로 업데이트하려면 Arke를 기본 폴더(%LOCALAPPDATA%\\Programs\\Iris)에 다시 설치하세요."
+  th: "หากต้องการให้อัปเดตอัตโนมัติอีกครั้ง ให้ติดตั้ง Arke ใหม่ในโฟลเดอร์เริ่มต้น (%LOCALAPPDATA%\\Programs\\Iris)"
+  vi: "Để tự động cập nhật trở lại, hãy cài lại Arke vào thư mục mặc định (%LOCALAPPDATA%\\Programs\\Iris)."
+  it: "Per tornare agli aggiornamenti automatici, reinstalla Arke nella cartella predefinita (%LOCALAPPDATA%\\Programs\\Iris)."
+  pl: "Aby znów aktualizować automatycznie, zainstaluj ponownie Arke w folderze domyślnym (%LOCALAPPDATA%\\Programs\\Iris)."
+  uk: "Щоб знову оновлюватися автоматично, перевстановіть Arke у типову папку (%LOCALAPPDATA%\\Programs\\Iris)."
+  sk: "Ak chcete znova aktualizovať automaticky, nainštalujte Arke znova do predvoleného priečinka (%LOCALAPPDATA%\\Programs\\Iris)."
+  cs: "Chcete-li znovu aktualizovat automaticky, nainstalujte Arke znovu do výchozí složky (%LOCALAPPDATA%\\Programs\\Iris)."
 update.found_downloading:
   en: "Found %{version}, downloading in the background %{percent}%"
   zh-TW: 找到 %{version}，背景下載中 %{percent}%
@@ -564,23 +564,23 @@ update.failed:
   sk: Aktualizácia sa nepodarila
   cs: Aktualizace se nezdařila
 update.rolled_back:
-  en: "the new version couldn't start (antivirus software may have blocked it), so Arke stays on this version. Allow arke-nai.exe in your antivirus and update again. (%{error})"
-  zh-TW: 新版本無法啟動（可能被防毒軟體擋下），Arke 維持在目前版本。請在防毒軟體中允許 arke-nai.exe 後再更新一次。（%{error}）
-  zh-CN: 新版本无法启动（可能被杀毒软件拦截），Arke 保持在当前版本。请在杀毒软件中允许 arke-nai.exe 后再更新一次。（%{error}）
-  de: Die neue Version konnte nicht gestartet werden (möglicherweise von Antivirensoftware blockiert); Arke bleibt auf dieser Version. Erlauben Sie arke-nai.exe in Ihrer Antivirensoftware und aktualisieren Sie erneut. (%{error})
-  es: la nueva versión no pudo iniciarse (puede que el antivirus la haya bloqueado), por lo que Arke se queda en esta versión. Permita arke-nai.exe en su antivirus y actualice de nuevo. (%{error})
-  pt-BR: a nova versão não pôde iniciar (um antivírus pode tê-la bloqueado), então o Arke permanece nesta versão. Permita o arke-nai.exe no seu antivírus e atualize novamente. (%{error})
-  ja: 新しいバージョンを起動できませんでした（ウイルス対策ソフトがブロックした可能性があります）。Arke はこのバージョンのままです。ウイルス対策ソフトで arke-nai.exe を許可してから、もう一度更新してください。(%{error})
-  ru: "новая версия не смогла запуститься (возможно, ее заблокировал антивирус), поэтому Arke остается на этой версии. Разрешите arke-nai.exe в антивирусе и обновитесь снова. (%{error})"
-  fr: "la nouvelle version n'a pas pu démarrer (un antivirus l'a peut-être bloquée), Arke reste donc sur cette version. Autorisez arke-nai.exe dans votre antivirus et relancez la mise à jour. (%{error})"
-  ko: "새 버전을 시작할 수 없어(바이러스 백신 소프트웨어가 차단했을 수 있습니다) Arke는 현재 버전을 유지합니다. 바이러스 백신에서 arke-nai.exe를 허용한 다음 다시 업데이트하세요. (%{error})"
-  th: "รุ่นใหม่เริ่มทำงานไม่ได้ (ซอฟต์แวร์ป้องกันไวรัสอาจบล็อกไว้) Arke จึงยังคงใช้รุ่นนี้ ให้อนุญาต arke-nai.exe ในซอฟต์แวร์ป้องกันไวรัสแล้วอัปเดตอีกครั้ง (%{error})"
-  vi: phiên bản mới không thể khởi động (có thể phần mềm diệt virus đã chặn), nên Arke vẫn ở phiên bản này. Hãy cho phép arke-nai.exe trong phần mềm diệt virus rồi cập nhật lại. (%{error})
-  it: la nuova versione non è riuscita ad avviarsi (forse un antivirus l’ha bloccata), quindi Arke resta su questa versione. Consenti arke-nai.exe nell’antivirus e aggiorna di nuovo. (%{error})
-  pl: nowa wersja nie mogła się uruchomić (mógł ją zablokować program antywirusowy), więc Arke pozostaje przy tej wersji. Zezwól na arke-nai.exe w programie antywirusowym i zaktualizuj ponownie. (%{error})
-  uk: нова версія не запустилася (можливо, її заблокувала антивірусна програма), тож Arke залишається на цій версії. Дозвольте arke-nai.exe в антивірусі й оновіть ще раз. (%{error})
-  sk: nová verzia sa nemohla spustiť (mohol ju zablokovať antivírusový program), preto Arke zostáva na tejto verzii. Povoľte arke-nai.exe v antivírusovom programe a aktualizujte znova. (%{error})
-  cs: nová verze se nemohla spustit (mohl ji zablokovat antivirový program), proto Arke zůstává u této verze. Povolte arke-nai.exe v antivirovém programu a aktualizujte znovu. (%{error})
+  en: "the new version couldn't start (antivirus software may have blocked it), so Arke stays on this version. Allow iris.exe in your antivirus and update again. (%{error})"
+  zh-TW: 新版本無法啟動（可能被防毒軟體擋下），Arke 維持在目前版本。請在防毒軟體中允許 iris.exe 後再更新一次。（%{error}）
+  zh-CN: 新版本无法启动（可能被杀毒软件拦截），Arke 保持在当前版本。请在杀毒软件中允许 iris.exe 后再更新一次。（%{error}）
+  de: Die neue Version konnte nicht gestartet werden (möglicherweise von Antivirensoftware blockiert); Arke bleibt auf dieser Version. Erlauben Sie iris.exe in Ihrer Antivirensoftware und aktualisieren Sie erneut. (%{error})
+  es: la nueva versión no pudo iniciarse (puede que el antivirus la haya bloqueado), por lo que Arke se queda en esta versión. Permita iris.exe en su antivirus y actualice de nuevo. (%{error})
+  pt-BR: a nova versão não pôde iniciar (um antivírus pode tê-la bloqueado), então o Arke permanece nesta versão. Permita o iris.exe no seu antivírus e atualize novamente. (%{error})
+  ja: 新しいバージョンを起動できませんでした（ウイルス対策ソフトがブロックした可能性があります）。Arke はこのバージョンのままです。ウイルス対策ソフトで iris.exe を許可してから、もう一度更新してください。(%{error})
+  ru: "новая версия не смогла запуститься (возможно, ее заблокировал антивирус), поэтому Arke остается на этой версии. Разрешите iris.exe в антивирусе и обновитесь снова. (%{error})"
+  fr: "la nouvelle version n'a pas pu démarrer (un antivirus l'a peut-être bloquée), Arke reste donc sur cette version. Autorisez iris.exe dans votre antivirus et relancez la mise à jour. (%{error})"
+  ko: "새 버전을 시작할 수 없어(바이러스 백신 소프트웨어가 차단했을 수 있습니다) Arke는 현재 버전을 유지합니다. 바이러스 백신에서 iris.exe를 허용한 다음 다시 업데이트하세요. (%{error})"
+  th: "รุ่นใหม่เริ่มทำงานไม่ได้ (ซอฟต์แวร์ป้องกันไวรัสอาจบล็อกไว้) Arke จึงยังคงใช้รุ่นนี้ ให้อนุญาต iris.exe ในซอฟต์แวร์ป้องกันไวรัสแล้วอัปเดตอีกครั้ง (%{error})"
+  vi: phiên bản mới không thể khởi động (có thể phần mềm diệt virus đã chặn), nên Arke vẫn ở phiên bản này. Hãy cho phép iris.exe trong phần mềm diệt virus rồi cập nhật lại. (%{error})
+  it: la nuova versione non è riuscita ad avviarsi (forse un antivirus l’ha bloccata), quindi Arke resta su questa versione. Consenti iris.exe nell’antivirus e aggiorna di nuovo. (%{error})
+  pl: nowa wersja nie mogła się uruchomić (mógł ją zablokować program antywirusowy), więc Arke pozostaje przy tej wersji. Zezwól na iris.exe w programie antywirusowym i zaktualizuj ponownie. (%{error})
+  uk: нова версія не запустилася (можливо, її заблокувала антивірусна програма), тож Arke залишається на цій версії. Дозвольте iris.exe в антивірусі й оновіть ще раз. (%{error})
+  sk: nová verzia sa nemohla spustiť (mohol ju zablokovať antivírusový program), preto Arke zostáva na tejto verzii. Povoľte iris.exe v antivírusovom programe a aktualizujte znova. (%{error})
+  cs: nová verze se nemohla spustit (mohl ji zablokovat antivirový program), proto Arke zůstává u této verze. Povolte iris.exe v antivirovém programu a aktualizujte znovu. (%{error})
 update.setup_canceled:
   en: "the installer stopped before installing (for example, the Windows approval prompt was declined), so Arke stays on this version. Update again to retry."
   zh-TW: 安裝程式在安裝前就結束了（例如在 Windows 的權限確認視窗按了「否」），Arke 維持在目前版本。再更新一次即可重試。
@@ -978,23 +978,23 @@ update.route_fell_back:
   sk: "%{host} nefungoval (%{error}), preto sa použilo priame pripojenie ku GitHubu"
   cs: "%{host} nefungoval (%{error}), proto bylo použito přímé připojení ke GitHubu"
 update.cannot_replace:
-  en: "couldn't replace arke-nai.exe (%{error}); download it from the release page instead"
-  zh-TW: "無法取代 arke-nai.exe（%{error}）；請從發行頁面手動下載"
-  zh-CN: 无法替换 arke-nai.exe（%{error}）；请从发布页面手动下载
-  de: arke-nai.exe konnte nicht ersetzt werden (%{error}); laden Sie sie stattdessen von der Release-Seite herunter
-  es: no se pudo reemplazar arke-nai.exe (%{error}); descárguelo desde la página de versiones
-  pt-BR: não foi possível substituir o arke-nai.exe (%{error}); baixe-o na página de versões
-  ja: arke-nai.exe を置き換えられませんでした (%{error})。代わりにリリース ページからダウンロードしてください
-  ru: "не удалось заменить arke-nai.exe (%{error}); скачайте его со страницы выпуска"
-  fr: "impossible de remplacer arke-nai.exe (%{error}) ; téléchargez-le plutôt depuis la page de la version"
-  ko: "arke-nai.exe를 바꿀 수 없습니다(%{error}). 대신 릴리스 페이지에서 다운로드하세요"
-  th: "แทนที่ arke-nai.exe ไม่ได้ (%{error}) ให้ดาวน์โหลดจากหน้ารุ่นแทน"
-  vi: không thể thay thế arke-nai.exe (%{error}); hãy tải xuống từ trang phát hành
-  it: impossibile sostituire arke-nai.exe (%{error}); scaricalo invece dalla pagina della release
-  pl: nie można zastąpić arke-nai.exe (%{error}); pobierz go zamiast tego ze strony wydania
-  uk: не вдалося замінити arke-nai.exe (%{error}); натомість завантажте його зі сторінки випуску
-  sk: nepodarilo sa nahradiť arke-nai.exe (%{error}); stiahnite ho radšej zo stránky vydania
-  cs: nelze nahradit arke-nai.exe (%{error}); stáhněte jej místo toho ze stránky vydání
+  en: "couldn't replace iris.exe (%{error}); download it from the release page instead"
+  zh-TW: "無法取代 iris.exe（%{error}）；請從發行頁面手動下載"
+  zh-CN: 无法替换 iris.exe（%{error}）；请从发布页面手动下载
+  de: iris.exe konnte nicht ersetzt werden (%{error}); laden Sie sie stattdessen von der Release-Seite herunter
+  es: no se pudo reemplazar iris.exe (%{error}); descárguelo desde la página de versiones
+  pt-BR: não foi possível substituir o iris.exe (%{error}); baixe-o na página de versões
+  ja: iris.exe を置き換えられませんでした (%{error})。代わりにリリース ページからダウンロードしてください
+  ru: "не удалось заменить iris.exe (%{error}); скачайте его со страницы выпуска"
+  fr: "impossible de remplacer iris.exe (%{error}) ; téléchargez-le plutôt depuis la page de la version"
+  ko: "iris.exe를 바꿀 수 없습니다(%{error}). 대신 릴리스 페이지에서 다운로드하세요"
+  th: "แทนที่ iris.exe ไม่ได้ (%{error}) ให้ดาวน์โหลดจากหน้ารุ่นแทน"
+  vi: không thể thay thế iris.exe (%{error}); hãy tải xuống từ trang phát hành
+  it: impossibile sostituire iris.exe (%{error}); scaricalo invece dalla pagina della release
+  pl: nie można zastąpić iris.exe (%{error}); pobierz go zamiast tego ze strony wydania
+  uk: не вдалося замінити iris.exe (%{error}); натомість завантажте його зі сторінки випуску
+  sk: nepodarilo sa nahradiť iris.exe (%{error}); stiahnite ho radšej zo stránky vydania
+  cs: nelze nahradit iris.exe (%{error}); stáhněte jej místo toho ze stránky vydání
 update.badge:
   en: Update
   zh-TW: 有更新
