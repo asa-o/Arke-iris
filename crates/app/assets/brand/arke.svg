@@ -1,90 +1,98 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- Arke-nai's icon: an Akita puppy looking out of a yellow folder with a red and green band -->
   <defs>
     <!-- Shapes, reused for fills, clips and highlights -->
-    <path id="folderShape"
-      d="M30 51 H82 Q88 51 92 56 L100 67 H172 Q186 67 186 81 V184 Q186 198 172 198 H30 Q16 198 16 184 V65 Q16 51 30 51 Z"/>
-    <!-- Wing kept within the folder's width so the folder can fill most of the canvas; its tips
-         brought 10% lower (about the folder's bottom right corner, so its side stays on the
-         folder's edge), so the drawing can sit higher on the canvas (#1012) -->
-    <path id="wingShape" transform="translate(186 198) scale(1 0.9) translate(-186 -198)"
-      d="M74 198
-         C106 127.4 143.3 86.1 181.3 69.5
-         C193.6 60.2 200.6 46.8 200.1 24
-         C203.7 50.9 198.2 71.6 183.3 84
-         Q194 77.8 207.7 79.9
-         C208.1 102.6 199.4 112.9 186 117.1
-         Q196.5 115 208 117.1
-         C203.6 133.6 195.9 141.9 186 146
-         V184 Q186 198 172 198 Z"/>
-    <clipPath id="folderClip"><use href="#folderShape"/></clipPath>
-    <clipPath id="wingClip"><use href="#wingShape"/></clipPath>
+    <path id="frontShape"
+      d="M20 150 Q20 136 34 136 H222 Q236 136 236 150 V192 Q236 216 212 216 H44 Q20 216 20 192 Z"/>
+    <!-- The head is drawn around 0,0 and placed by the group that uses it -->
+    <path id="headShape"
+      d="M-62 8 C-62 -34 -38 -50 0 -50 C38 -50 62 -34 62 8 C62 46 36 64 0 64 C-36 64 -62 46 -62 8 Z"/>
+    <clipPath id="frontClip"><use href="#frontShape"/></clipPath>
+    <clipPath id="headClip"><use href="#headShape"/></clipPath>
+    <clipPath id="placedHeadClip">
+      <use href="#headShape" transform="translate(150 84) rotate(-11) scale(1.04)"/>
+    </clipPath>
 
-    <!-- Folder: deeper terracotta, lit from the top left -->
-    <linearGradient id="folder" x1="0" y1="0" x2="0.35" y2="1">
-      <stop offset="0" stop-color="#CE5C3C"/>
-      <stop offset="1" stop-color="#983822"/>
+    <!-- Folder: green back, yellow front, lit from the top left -->
+    <linearGradient id="back" x1="0" y1="0" x2="0.35" y2="1">
+      <stop offset="0" stop-color="#3F7D59"/>
+      <stop offset="1" stop-color="#27563C"/>
     </linearGradient>
-    <!-- Soft inner bevel along the folder's top edge -->
-    <linearGradient id="folderBevel" gradientUnits="userSpaceOnUse" x1="0" y1="51" x2="0" y2="89">
-      <stop offset="0" stop-color="#FFD9C4" stop-opacity="0.75"/>
-      <stop offset="0.35" stop-color="#FFD9C4" stop-opacity="0.18"/>
-      <stop offset="1" stop-color="#FFD9C4" stop-opacity="0"/>
+    <linearGradient id="front" x1="0" y1="0" x2="0.35" y2="1">
+      <stop offset="0" stop-color="#EBC55F"/>
+      <stop offset="1" stop-color="#C99A34"/>
     </linearGradient>
-    <!-- Slight darkening toward the folder's bottom edge -->
-    <linearGradient id="folderBase" gradientUnits="userSpaceOnUse" x1="0" y1="170" x2="0" y2="198">
-      <stop offset="0" stop-color="#3A1206" stop-opacity="0"/>
-      <stop offset="1" stop-color="#3A1206" stop-opacity="0.16"/>
-    </linearGradient>
-
-    <!-- Wing: darker at the root inside the folder, brightest at the tips -->
-    <linearGradient id="wing" gradientUnits="userSpaceOnUse" x1="80" y1="198" x2="200.1" y2="24">
-      <stop offset="0" stop-color="#D3613C"/>
-      <stop offset="0.5" stop-color="#EC7E51"/>
-      <stop offset="1" stop-color="#F9A979"/>
-    </linearGradient>
-    <!-- Curvature: the wing turns slightly darker away from its leading edge -->
-    <linearGradient id="wingTurn" gradientUnits="userSpaceOnUse" x1="160.4" y1="81.9" x2="197" y2="138.2">
-      <stop offset="0" stop-color="#3A1206" stop-opacity="0"/>
-      <stop offset="1" stop-color="#3A1206" stop-opacity="0.13"/>
-    </linearGradient>
-    <!-- Highlight on the leading edge, strongest toward the tip -->
-    <linearGradient id="wingEdge" gradientUnits="userSpaceOnUse" x1="96" y1="159" x2="200.1" y2="24">
-      <stop offset="0" stop-color="#FFF1E8" stop-opacity="0"/>
-      <stop offset="0.6" stop-color="#FFF1E8" stop-opacity="0.45"/>
-      <stop offset="1" stop-color="#FFF1E8" stop-opacity="0.8"/>
+    <linearGradient id="coat" x1="0" y1="0" x2="0.35" y2="1">
+      <stop offset="0" stop-color="#E3C093"/>
+      <stop offset="1" stop-color="#CDA06C"/>
     </linearGradient>
 
     <filter id="soft" x="-10%" y="-10%" width="120%" height="120%">
       <feGaussianBlur stdDeviation="0.7"/>
     </filter>
     <filter id="castBlur" x="-20%" y="-20%" width="140%" height="140%">
-      <feGaussianBlur stdDeviation="3.2"/>
+      <feGaussianBlur stdDeviation="4"/>
     </filter>
     <!-- Soft shadow under the whole icon -->
     <filter id="ground" x="-20%" y="-20%" width="140%" height="150%">
-      <feDropShadow dx="0" dy="4" stdDeviation="4.5" flood-color="#3A1408" flood-opacity="0.2"/>
+      <feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#0B1420" flood-opacity="0.24"/>
     </filter>
   </defs>
 
-  <!-- Placed so the drawing's visual mass sits where File Explorer's folder icon's does: about
-       0.6 px below the center at 24 px. Drawn lower, beside the taskbar's other icons it read as
-       a step lower and smaller (#1012). -->
-  <g transform="translate(9 -17) translate(128 128) scale(0.95) translate(-128 -128) translate(-12 -10.75) scale(1.25)" filter="url(#ground)">
-    <!-- Folder -->
-    <use href="#folderShape" fill="url(#folder)"/>
-    <g clip-path="url(#folderClip)">
-      <rect x="0" y="160" width="256" height="60" fill="url(#folderBase)"/>
-      <use href="#folderShape" fill="none" stroke="url(#folderBevel)" stroke-width="3.5" filter="url(#soft)"/>
-      <!-- Shadow of the wing, falling only on the folder -->
-      <use href="#wingShape" fill="#3A1206" fill-opacity="0.42" transform="translate(-3 2)" filter="url(#castBlur)"/>
+  <!-- Lowered so the drawing's visual mass sits just below the center, as File Explorer's folder
+       icon's does: higher, it reads as a step above the taskbar's other icons -->
+  <g transform="translate(0 6)" filter="url(#ground)">
+    <!-- Folder back + tab -->
+    <path fill="url(#back)"
+      d="M20 78 Q20 56 42 56 H62 Q73 56 79 64 L88 76 H214 Q236 76 236 98 V180 H20 Z"/>
+
+    <!-- Puppy, its head tilted -->
+    <g transform="translate(150 84) rotate(-11) scale(1.04)">
+      <!-- Ears -->
+      <path fill="url(#coat)" d="M-59 -8 C-68 -36 -70 -64 -55 -68 C-40 -71 -20 -58 -10 -46 Z"/>
+      <path fill="url(#coat)" d="M59 -8 C68 -36 70 -64 55 -68 C40 -71 20 -58 10 -46 Z"/>
+      <path fill="#F3E2C8" d="M-53 -20 C-59 -40 -60 -56 -52 -58 C-44 -59 -32 -51 -25 -44 Z"/>
+      <path fill="#F3E2C8" d="M53 -20 C59 -40 60 -56 52 -58 C44 -59 32 -51 25 -44 Z"/>
+      <!-- Head, with a pale muzzle and cheeks -->
+      <use href="#headShape" fill="url(#coat)"/>
+      <path clip-path="url(#headClip)" fill="#FBF4E6"
+        d="M-70 26 C-54 12 -40 12 -27 18 C-20 0 -10 -7 0 -7 C10 -7 20 0 27 18 C40 12 54 12 70 26 V72 H-70 Z"/>
+      <!-- Eyes -->
+      <ellipse cx="-26" cy="0" rx="12.5" ry="16" fill="#FBF4E6"/>
+      <ellipse cx="26" cy="0" rx="12.5" ry="16" fill="#FBF4E6"/>
+      <ellipse cx="-25" cy="1" rx="7.8" ry="10.4" fill="#2A211C"/>
+      <ellipse cx="25" cy="1" rx="7.8" ry="10.4" fill="#2A211C"/>
+      <circle cx="-22.4" cy="-3.8" r="3" fill="#FFFFFF"/>
+      <circle cx="27.6" cy="-3.8" r="3" fill="#FFFFFF"/>
+      <circle cx="-27.6" cy="5.8" r="1.5" fill="#FFFFFF"/>
+      <circle cx="22.4" cy="5.8" r="1.5" fill="#FFFFFF"/>
+      <!-- Brows -->
+      <path fill="none" stroke="#2A211C" stroke-width="5" stroke-linecap="round"
+        d="M-39 -22 Q-30 -33 -17 -27 M39 -22 Q30 -33 17 -27"/>
+      <!-- Mouth and nose -->
+      <path fill="#A5443A" d="M-10 35 Q0 39 10 35 Q9 49 0 49 Q-9 49 -10 35 Z"/>
+      <path fill="none" stroke="#2A211C" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"
+        d="M0 25 V33 M-20 30 Q-11 40 0 34 Q11 40 20 30"/>
+      <ellipse cx="0" cy="17" rx="13.5" ry="9.5" fill="#2A211C"/>
+      <ellipse cx="-4" cy="13" rx="4" ry="2.2" fill="#FFFFFF" fill-opacity="0.55"/>
+    </g>
+    <!-- Shadow of the folder's front, falling only on the head -->
+    <g clip-path="url(#placedHeadClip)">
+      <use href="#frontShape" fill="#3A2A08" fill-opacity="0.38" transform="translate(0 -5)" filter="url(#castBlur)"/>
     </g>
 
-    <!-- Wing -->
-    <use href="#wingShape" fill="url(#wing)"/>
-    <g clip-path="url(#wingClip)">
-      <use href="#wingShape" fill="url(#wingTurn)"/>
-      <path fill="none" stroke="url(#wingEdge)" transform="translate(186 198) scale(1 0.9) translate(-186 -198)" stroke-width="4" stroke-linecap="round" filter="url(#soft)"
-        d="M74 198 C106 127.4 143.3 86.1 181.3 69.5 C193.6 60.2 200.6 46.8 200.1 24"/>
+    <!-- Folder front with its band -->
+    <use href="#frontShape" fill="url(#front)"/>
+    <g clip-path="url(#frontClip)">
+      <rect x="0" y="178" width="256" height="9" fill="#A5443A"/>
+      <rect x="0" y="187" width="256" height="9" fill="#33694A"/>
+      <use href="#frontShape" fill="none" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="4" filter="url(#soft)"/>
     </g>
+
+    <!-- Paws over the folder's edge -->
+    <rect x="90" y="122" width="33" height="31" rx="15" fill="#FBF4E6"/>
+    <rect x="174" y="122" width="33" height="31" rx="15" fill="#FBF4E6"/>
+    <path fill="none" stroke="#CDB892" stroke-width="3" stroke-linecap="round"
+      d="M101.5 143 V150 M111.5 143 V150 M185.5 143 V150 M195.5 143 V150"/>
   </g>
 </svg>
