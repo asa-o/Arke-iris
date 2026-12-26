@@ -6,7 +6,7 @@
 //! step with what happens to the items.
 //!
 //! - The tags themselves (names, colors, their order) are a setting, so a backup has them; what
-//!   is tagged with them is this PC's, and is kept in `%APPDATA%\Arke\tags.jsonl` next to it
+//!   is tagged with them is this PC's, and is kept in `%APPDATA%\Arke-nai\tags.jsonl` next to it
 //!   ([`arke_core::tags`]), read and written on background threads only (`journal.rs`). What is
 //!   changed before it was read waits for that, and quitting waits for what isn't written yet.
 //! - A copy of an item's tags is kept with the item itself ([`Shell::keep_tags`]), for when it is
@@ -364,7 +364,7 @@ struct GlobalTags(Entity<TagStore>);
 
 impl Global for GlobalTags {}
 
-/// `%APPDATA%\Arke\tags.jsonl`, next to the settings (string work only).
+/// `%APPDATA%\Arke-nai\tags.jsonl`, next to the settings (string work only).
 pub(crate) fn default_path() -> Option<PathBuf> {
     crate::paths::roaming_file("tags.jsonl")
 }

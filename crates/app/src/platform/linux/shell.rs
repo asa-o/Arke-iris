@@ -283,7 +283,7 @@ fn records_as_recent(path: &Path, temp: &Path) -> bool {
     let launcher = path
         .extension()
         .is_some_and(|e| e.eq_ignore_ascii_case("desktop"));
-    let in_arke_temp = [crate::paths::APP_DIR, "Arke drops"]
+    let in_arke_temp = [crate::paths::APP_DIR, crate::paths::DROPS_DIR]
         .iter()
         .any(|name| path.starts_with(temp.join(name)));
     !launcher && !in_arke_temp && !path.is_dir()

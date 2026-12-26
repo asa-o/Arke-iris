@@ -10,7 +10,7 @@
 //! or stay as it was saved until it is updated. Tabs in no workspace are kept too when a window
 //! leaves them for one ([`Workspaces::unsaved`]).
 //!
-//! Stored in its own file, `%APPDATA%\Arke\workspaces.json`, next to `settings.json` (like
+//! Stored in its own file, `%APPDATA%\Arke-nai\workspaces.json`, next to `settings.json` (like
 //! `folder_views.json`): the entries are this computer's paths, so they stay out of settings
 //! export and import, and a damaged file only loses the saved workspaces. The file is read and
 //! written on background threads only (`json_store.rs`): soon after a change the user made, and
@@ -442,7 +442,7 @@ pub(crate) struct Read {
     without_pinned: bool,
 }
 
-/// `%APPDATA%\Arke\workspaces.json`, next to the settings (string work only).
+/// `%APPDATA%\Arke-nai\workspaces.json`, next to the settings (string work only).
 pub(crate) fn default_path() -> Option<PathBuf> {
     crate::paths::roaming_file("workspaces.json")
 }

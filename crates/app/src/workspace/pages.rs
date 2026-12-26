@@ -10,6 +10,8 @@ use std::path::PathBuf;
 use gpui::prelude::*;
 use gpui::{App, Context, EntityId, Window, div};
 
+use arke_core::identity::APP_NAME;
+
 use super::Workspace;
 use crate::assets::Icon;
 use crate::explorer::PageClosed;
@@ -606,13 +608,13 @@ impl Workspace {
             })
             .map(|(title, _)| title);
         if let Some(page) = page {
-            return format!("{page} - Arke");
+            return format!("{page} - {APP_NAME}");
         }
         let explorer = view.read(cx);
         if explorer.display_path().is_some() || explorer.shows_shelf() {
-            format!("{} - Arke", explorer.tab_title())
+            format!("{} - {APP_NAME}", explorer.tab_title())
         } else {
-            "Arke".into()
+            APP_NAME.into()
         }
     }
 

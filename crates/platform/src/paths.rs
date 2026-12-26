@@ -6,13 +6,13 @@
 //! for programs, and adds Arke's own folder to them.
 //!
 //! - **Roaming**: what the user would want on another PC: settings, saved workspaces, the shelf,
-//!   folder views, search history, trusted host keys. `%APPDATA%\Arke` on Windows,
+//!   folder views, search history, trusted host keys. `%APPDATA%\Arke-nai` on Windows,
 //!   `$XDG_CONFIG_HOME/arke` (`~/.config/arke`) elsewhere.
 //! - **Local**: what belongs to this PC: the log, recycle bin usage records.
-//!   `%LOCALAPPDATA%\Arke` on Windows, `$XDG_STATE_HOME/arke` (`~/.local/state/arke`) elsewhere.
+//!   `%LOCALAPPDATA%\Arke-nai` on Windows, `$XDG_STATE_HOME/arke` (`~/.local/state/arke`) elsewhere.
 //! - **Cache**: what Arke rebuilds: the search index, thumbnails, menu pictures, downloaded
 //!   updates. The local folder on Windows, `$XDG_CACHE_HOME/arke` (`~/.cache/arke`) elsewhere.
-//! - **Temp** (`%TEMP%\Arke`, `$TMPDIR/arke`): downloads from remote places.
+//! - **Temp** (`%TEMP%\Arke-nai`, `$TMPDIR/arke`): downloads from remote places.
 //!
 //! The variables are read on every call, never cached, so a process started with them pointing at
 //! a temp profile (the live checks and the crash log test do this) keeps all of its files there.
@@ -33,10 +33,17 @@ use std::sync::OnceLock;
 
 /// The folder name under each root.
 #[cfg(windows)]
-pub const APP_DIR: &str = "Arke";
+pub const APP_DIR: &str = arke_core::identity::APP_NAME;
 /// The folder name under each root.
 #[cfg(not(windows))]
 pub const APP_DIR: &str = "arke";
+
+/// The folder in the temp folder that holds what other programs drop from there.
+#[cfg(windows)]
+pub const DROPS_DIR: &str = "Arke-nai drops";
+/// The folder in the temp folder that holds what other programs drop from there.
+#[cfg(not(windows))]
+pub const DROPS_DIR: &str = "Arke drops";
 
 /// The roaming root itself (`%APPDATA%`, `$XDG_CONFIG_HOME`), for what lives outside Arke's
 /// folder, like the Start menu shortcuts.

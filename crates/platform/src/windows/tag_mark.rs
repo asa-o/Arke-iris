@@ -6,7 +6,7 @@
 //! by: what tells its tags again once it was moved by another program, or Arke's own list of
 //! them is lost.
 //!
-//! - The tags are in a stream of their own beside the file's data, `arke.tags`, on file systems
+//! - The tags are in a stream of their own beside the file's data, `arke-nai.tags`, on file systems
 //!   that have such streams (NTFS, ReFS, most file servers). The data isn't touched and the date
 //!   it was modified stays.
 //! - Not in a folder a sync client looks after: the client would send every tagged file again.
@@ -40,7 +40,7 @@ use crate::tag_mark::Whereabouts;
 use crate::windows::cloud::in_sync_root;
 
 /// The stream the tags are in.
-const STREAM: &str = ":arke.tags";
+const STREAM: &str = ":arke-nai.tags";
 /// Longest text read from it: more than any number of tags takes, less than what another program
 /// could put under the same name.
 const LONGEST: u64 = 64 * 1024;

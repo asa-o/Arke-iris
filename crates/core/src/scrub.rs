@@ -58,6 +58,7 @@ const KNOWN: &[&str] = &[
     "3D Objects",
     "AppData",
     "Arke",
+    "Arke-nai",
     "Contacts",
     "Desktop",
     "Documents",
@@ -94,6 +95,7 @@ const KNOWN: &[&str] = &[
     "shims",
     "updates",
     // Arke's own files
+    "arke-nai.exe",
     "arke.exe",
     "arke.log",
     "arke.old.log",
@@ -812,6 +814,7 @@ mod tests {
     #[test]
     fn masks_a_single_name() {
         assert_eq!(mask_name("Programs"), "Programs");
+        assert_eq!(mask_name("arke-nai.exe"), "arke-nai.exe");
         assert_eq!(mask_name("arke.exe"), "arke.exe");
         assert_eq!(mask_name("My Tools"), HIDDEN);
         assert_eq!(mask_name("arke-0.13.0.exe"), "***.exe");

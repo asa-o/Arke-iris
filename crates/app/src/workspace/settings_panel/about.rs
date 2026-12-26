@@ -190,7 +190,7 @@ fn about_header() -> AnyElement {
                     div()
                         .text_size(theme::fs_20())
                         .font_weight(theme::FW_STRONG)
-                        .child(readable("Arke")),
+                        .child(readable(arke_core::identity::APP_NAME)),
                 )
                 .child(
                     div()
@@ -268,7 +268,7 @@ fn about_legal() -> AnyElement {
         .into_any_element()
 }
 
-/// "Licenses": writes the embedded license texts and notices to `%LOCALAPPDATA%\Arke` as a `.txt`,
+/// "Licenses": writes the embedded license texts and notices to `%LOCALAPPDATA%\Arke-nai` as a `.txt`,
 /// which every PC can open (Notepad by default), and opens it. Written on a background thread.
 fn open_licenses(cx: &mut gpui::App) {
     let written = cx.background_spawn(async {

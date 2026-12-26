@@ -6,7 +6,7 @@
 //! default).
 //!
 //! - Indexes local fixed drives (no network or removable drives), stored at
-//!   `%LOCALAPPDATA%\Arke\index.bin`.
+//!   `%LOCALAPPDATA%\Arke-nai\index.bin`.
 //! - The walk runs on a background thread at lowest I/O priority (`THREAD_MODE_BACKGROUND_BEGIN`).
 //!   A hard disk is walked by one thread, depth first, one partition after the other
 //!   ([`root_drives`], #1329).
@@ -1353,7 +1353,7 @@ pub(crate) fn distinct_volumes(
     kept
 }
 
-/// `%LOCALAPPDATA%\Arke\index.bin` (string handling only).
+/// `%LOCALAPPDATA%\Arke-nai\index.bin` (string handling only).
 pub(crate) fn default_cache_path() -> Option<PathBuf> {
     crate::paths::index_cache_file()
 }

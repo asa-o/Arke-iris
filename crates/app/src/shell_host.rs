@@ -1568,7 +1568,7 @@ fn kind_of(path: &Path, background: bool) -> Option<String> {
 /// as that is what a host warms up with then.
 fn kinds_text(menus: &[Warmer]) -> String {
     if menus.is_empty() {
-        return "arke.exe".to_owned();
+        return "arke-nai.exe".to_owned();
     }
     let kinds: Vec<&str> = menus.iter().map(|w| w.kind.as_str()).collect();
     kinds.join(", ")

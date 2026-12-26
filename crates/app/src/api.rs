@@ -699,7 +699,7 @@ fn respond(
             if matches!(target, Target::Window(_)) {
                 return Err(ApiError::new(
                     ErrorCode::Unavailable,
-                    "search is not answered over WM_COPYDATA, use arke.exe --api or its pipe",
+                    "search is not answered over WM_COPYDATA, use arke-nai.exe --api or its pipe",
                 ));
             }
             if let Some(folder) = &search.folder {

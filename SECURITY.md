@@ -39,5 +39,5 @@ If you find a site like this, please report it on the
   file system's master file table and change journal, never file contents, and answers only the
   user who is signed in, over a local named pipe.
 - Passwords for SFTP and WebDAV locations are stored in Windows Credential Manager, and only
-  when you tick "Remember". SFTP host keys are checked against `%APPDATA%\Arke\known_hosts`.
+  when you tick "Remember". SFTP host keys are checked against `%APPDATA%\Arke-nai\known_hosts`.
 - Releases come with a SHA-256 checksum. The builds aren't code-signed yet.
