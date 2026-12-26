@@ -3677,6 +3677,42 @@ settings.preview_desc:
   uk: Показує вибраний елемент праворуч
   sk: Zobrazuje vybranú položku vpravo
   cs: Zobrazí vybranou položku vpravo
+settings.dialogs_follow:
+  en: "Open and Save dialogs go to Arke's folder"
+  zh-TW: "開啟與儲存對話方塊跳到 Arke 的資料夾"
+  zh-CN: "打开和保存对话框跳到 Arke 的文件夹"
+  de: Öffnen- und Speichern-Dialoge wechseln zum Ordner in Arke
+  es: Los cuadros Abrir y Guardar van a la carpeta de Arke
+  pt-BR: As caixas Abrir e Salvar vão para a pasta do Arke
+  ja: ファイルを開く・保存するダイアログを Arke のフォルダーへ移動
+  ru: "Окна открытия и сохранения переходят в папку Arke"
+  fr: "Les boîtes Ouvrir et Enregistrer vont au dossier d'Arke"
+  ko: "열기 및 저장 대화 상자를 Arke의 폴더로 이동"
+  th: "กล่องโต้ตอบเปิดและบันทึกจะไปยังโฟลเดอร์ใน Arke"
+  vi: Hộp thoại Mở và Lưu chuyển đến thư mục trong Arke
+  it: Le finestre Apri e Salva vanno alla cartella di Arke
+  pl: Okna Otwórz i Zapisz przechodzą do folderu z Arke
+  uk: Вікна відкриття та збереження переходять до папки в Arke
+  sk: Dialógy Otvoriť a Uložiť prejdú do priečinka v Arke
+  cs: Dialogy Otevřít a Uložit přejdou do složky v Arke
+settings.dialogs_follow_desc:
+  en: "When you go back to another app's dialog after using Arke, it shows the folder open in Arke"
+  zh-TW: "用過 Arke 再回到其他程式的對話方塊時，會顯示 Arke 中開啟的資料夾"
+  zh-CN: "用过 Arke 再回到其他程序的对话框时，会显示 Arke 中打开的文件夹"
+  de: "Wenn Sie nach Arke zum Dialog einer anderen App zurückkehren, zeigt er den in Arke geöffneten Ordner"
+  es: "Al volver de Arke al cuadro de diálogo de otra aplicación, este muestra la carpeta abierta en Arke"
+  pt-BR: "Ao voltar do Arke para a caixa de diálogo de outro aplicativo, ela mostra a pasta aberta no Arke"
+  ja: "Arke を使ったあとで他のアプリのダイアログに戻ると、Arke で開いているフォルダーが表示されます"
+  ru: "Когда вы возвращаетесь из Arke в окно другого приложения, оно показывает папку, открытую в Arke"
+  fr: "Quand vous revenez d'Arke à la boîte de dialogue d'une autre application, elle affiche le dossier ouvert dans Arke"
+  ko: "Arke를 사용한 뒤 다른 앱의 대화 상자로 돌아가면 Arke에 열려 있는 폴더를 표시합니다"
+  th: "เมื่อกลับจาก Arke ไปยังกล่องโต้ตอบของแอปอื่น กล่องนั้นจะแสดงโฟลเดอร์ที่เปิดอยู่ใน Arke"
+  vi: Khi bạn quay lại hộp thoại của ứng dụng khác sau khi dùng Arke, hộp thoại đó hiện thư mục đang mở trong Arke
+  it: Quando torni da Arke alla finestra di un'altra app, questa mostra la cartella aperta in Arke
+  pl: Gdy po użyciu Arke wracasz do okna innej aplikacji, pokazuje ono folder otwarty w Arke
+  uk: Коли ви повертаєтеся з Arke до вікна іншого застосунку, воно показує папку, відкриту в Arke
+  sk: Keď sa z Arke vrátite do dialógu inej aplikácie, zobrazí priečinok otvorený v Arke
+  cs: Když se z Arke vrátíte do dialogu jiné aplikace, zobrazí složku otevřenou v Arke
 settings.external_preview:
   en: Preview program for Quick Look
   zh-TW: 快速預覽用的預覽程式

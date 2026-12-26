@@ -488,6 +488,11 @@ used. Feedback in [issues](https://github.com/Koimsurai/Arke/issues) is welcome.
   instead (#1281). A copy you didn't install hands folders back to File Explorer whenever it quits,
   so moving or deleting it never leaves folders that don't open, and renaming or moving Arke's exe
   on its drive while it runs is followed. See [what it changes](system-changes.md#open-folders-in-arke).
+- Open, Save and folder dialogs of other apps go to Arke's folder: with such a dialog open, find the
+  folder in Arke and go back to the dialog, and it shows that folder, with the name typed so far kept.
+  A dialog that was just opened stays where its app put it. Dialogs an app draws itself, those of apps
+  running as administrator and the old "Browse For Folder" tree are left alone. Settings ›
+  Integration turns it off ([how it works](system-changes.md#other-apps-file-dialogs)).
 - Launchers and scripts (Listary, ALTRun, AutoHotkey, PowerShell) can read Arke's windows, tabs and
   selection, search the whole computer or one folder, open folders and fill in the name being
   typed while renaming, through one JSON interface ([integration](integration.md)).

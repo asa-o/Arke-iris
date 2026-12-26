@@ -218,9 +218,9 @@ use crate::child_hosts::{
 use crate::cli::{Args, BenchArg, edit_label, parse_args, text_args};
 use crate::explorer::Services;
 use crate::follow_settings::{
-    follow_autostart_setting, follow_drive_removals, follow_jump_list, follow_language_setting,
-    follow_menu_learning, follow_pin_identity, follow_start_menu_setting, follow_takeover_setting,
-    follow_update_route, follow_win_e_hook, start_type_names,
+    follow_autostart_setting, follow_drive_removals, follow_file_dialogs, follow_jump_list,
+    follow_language_setting, follow_menu_learning, follow_pin_identity, follow_start_menu_setting,
+    follow_takeover_setting, follow_update_route, follow_win_e_hook, start_type_names,
 };
 use crate::instance::{OpenRequest, Page, Request};
 use crate::open_request::{
@@ -692,6 +692,7 @@ fn app_main(mut args: Args) {
             platform::takeover::follow_registration(&store, resident, cx);
         }
         if bench.is_none() {
+            follow_file_dialogs(&store, cx);
             follow_jump_list(&store, cx);
             follow_menu_learning(&store, cx);
             follow_start_menu_setting(&store, &services, cx);

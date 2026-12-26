@@ -12,8 +12,9 @@
 //!   drive roots...): plain functions, built once per operating system with the same signatures.
 //! - Facades for the larger pieces shared code drives, with their neutral types and the
 //!   functions re-exported per operating system the same way: [`takeover`] ("Open folders in
-//!   Arke"), [`tray`] (the notification area icon), [`http`] (update checks and downloads) and
-//!   [`context_menu`] (the system's menu, read in the menu host process).
+//!   Arke"), [`file_dialog`] (other programs' file dialogs follow Arke), [`tray`] (the notification
+//!   area icon), [`http`] (update checks and downloads) and [`context_menu`] (the system's menu,
+//!   read in the menu host process).
 //!
 //! Where the code is: the operating system's own code lives in the arke-platform crate
 //! (`crates/platform`), which never depends on the app: its neutral types ([`types`], [`error`],
@@ -33,6 +34,7 @@
 // Read in the menu host (`shell_host.rs`), which only Windows has.
 #[cfg(windows)]
 pub(crate) mod context_menu;
+pub(crate) mod file_dialog;
 pub(crate) mod hotkey;
 pub(crate) mod http;
 pub(crate) mod sys;

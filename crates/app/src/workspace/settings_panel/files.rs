@@ -331,6 +331,15 @@ pub(super) const PREVIEW_PLACEHOLDER: &str = if cfg!(windows) {
     "program {file}"
 };
 
+on_off_row!(
+    dialogs_follow,
+    Icon::Folder,
+    t!("settings.dialogs_follow"),
+    Some(t!("settings.dialogs_follow_desc")),
+    "dialogs-follow",
+    dialogs_follow_arke
+);
+
 /// The program Space hands an item to instead of Arke's own Quick Look.
 pub(super) fn external_preview(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
     let input = &p.panel.preview_input;
