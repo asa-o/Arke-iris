@@ -83,7 +83,7 @@ fn told<'a>(items: impl IntoIterator<Item = (&'a str, VcsStatus)>) -> BTreeMap<S
 }
 
 /// Runs `git` with `args` in `dir`, with none of the user's settings. Its output.
-fn git(dir: &Path, args: &[&str]) -> String {
+pub(super) fn git(dir: &Path, args: &[&str]) -> String {
     let output = Command::new("git")
         .args([
             "-c",
@@ -111,7 +111,7 @@ fn git(dir: &Path, args: &[&str]) -> String {
     text
 }
 
-fn write(dir: &Path, name: &str, text: &str) {
+pub(super) fn write(dir: &Path, name: &str, text: &str) {
     let path = dir.join(name);
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
     std::fs::write(path, text).unwrap();

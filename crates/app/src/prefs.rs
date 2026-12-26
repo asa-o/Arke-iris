@@ -44,6 +44,7 @@ static PREVIEW_ROOM: AtomicU32 = AtomicU32::new(0);
 static PREVIEW_SPLIT: AtomicU32 = AtomicU32::new(0);
 /// The preview pane's details are folded away, so the preview takes their room (#180).
 static PREVIEW_INFO_HIDDEN: AtomicBool = AtomicBool::new(false);
+static PREVIEW_HISTORY: AtomicBool = AtomicBool::new(false);
 /// Dragged width of Quick Look's card (px, 0 = automatic, from the window).
 static LOOK_W: AtomicU32 = AtomicU32::new(0);
 /// Dragged height of Quick Look's card (px, 0 = automatic).
@@ -535,6 +536,19 @@ pub(crate) fn set_preview_info_hidden(hidden: bool, cx: &mut App) {
     }
 }
 
+/// Whether the preview pane shows the Git history where there is one.
+pub(crate) fn preview_history() -> bool {
+    PREVIEW_HISTORY.load(Ordering::Relaxed)
+}
+
+/// Has the preview pane show the Git history, or the preview; every window redraws it. Saved by
+/// the caller.
+pub(crate) fn set_preview_history(on: bool, cx: &mut App) {
+    if PREVIEW_HISTORY.swap(on, Ordering::Relaxed) != on {
+        note_change(cx);
+    }
+}
+
 /// Current share for saving (`None` if automatic).
 pub(crate) fn stored_preview_split() -> Option<u16> {
     u16::try_from(PREVIEW_SPLIT.load(Ordering::Relaxed))
@@ -728,6 +742,8 @@ pub(crate) fn apply(settings: &Settings, cx: &mut App) {
     changed |= PREVIEW_SPLIT.swap(split, Ordering::Relaxed) != split;
     let info_hidden = settings.preview_info_hidden;
     changed |= PREVIEW_INFO_HIDDEN.swap(info_hidden, Ordering::Relaxed) != info_hidden;
+    let history = settings.preview_history;
+    changed |= PREVIEW_HISTORY.swap(history, Ordering::Relaxed) != history;
     for (slot, value) in [
         (&LOOK_W, settings.look_width),
         (&LOOK_H, settings.look_height),

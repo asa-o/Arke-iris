@@ -27,6 +27,8 @@
 //! Everything here reads the disk: background threads only.
 
 mod git;
+pub mod graph;
+pub mod history;
 mod objects;
 mod sqlite;
 mod svn;

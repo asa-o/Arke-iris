@@ -3581,6 +3581,24 @@ cmd.toggle_preview_details:
   uk: Показати або сховати подробиці попереднього перегляду
   sk: Zobraziť alebo skryť podrobnosti ukážky
   cs: Zobrazit nebo skrýt podrobnosti náhledu
+cmd.toggle_preview_history:
+  en: "Show or hide the Git history in the preview pane"
+  zh-TW: "在預覽窗格顯示或隱藏 Git 歷史記錄"
+  zh-CN: "在预览窗格显示或隐藏 Git 历史记录"
+  de: "Git-Verlauf im Vorschaubereich ein- oder ausblenden"
+  es: "Mostrar u ocultar el historial de Git en el panel de vista previa"
+  pt-BR: "Mostrar ou ocultar o histórico do Git no painel de visualização"
+  ja: "プレビュー欄の Git 履歴の表示 / 非表示"
+  ru: "Показать или скрыть историю Git в области просмотра"
+  fr: "Afficher ou masquer l’historique Git dans le volet d’aperçu"
+  ko: "미리 보기 창에 Git 기록 표시 또는 숨기기"
+  th: "แสดงหรือซ่อนประวัติ Git ในบานหน้าต่างแสดงตัวอย่าง"
+  vi: "Hiển thị hoặc ẩn lịch sử Git trong ngăn xem trước"
+  it: "Mostra o nascondi la cronologia Git nel riquadro di anteprima"
+  pl: "Pokaż lub ukryj historię Git w okienku podglądu"
+  uk: "Показати або сховати історію Git в області попереднього перегляду"
+  sk: "Zobraziť alebo skryť históriu Gitu na table ukážky"
+  cs: "Zobrazit nebo skrýt historii Gitu v podokně náhledu"
 cmd.copy_as_path:
   en: Copy as path
   zh-TW: 複製為路徑

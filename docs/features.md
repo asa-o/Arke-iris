@@ -359,6 +359,11 @@ used. Feedback in [issues](https://github.com/Koimsurai/Arke/issues) is welcome.
   the mark of what is in it, and so has a submodule. Ignored items have none, nor has what can't be
   told for sure. A project has its mark in the folder it is in, too. Arke reads the records itself,
   so neither program has to be installed.
+- In a Git working copy the preview pane can show the history of the branch it is on instead of the
+  preview: the commits with their messages and authors, and lines that show where branches parted and
+  were merged. Branches and tags stand at their commits, and resting on a commit shows its whole
+  message, its date and its id. It follows new commits by itself. Arke only reads the repository here,
+  without Git, and changes nothing in it.
 - What other programs mark files with in File Explorer (Google Drive's sync state, the lock of a
   program that encrypts files) stands there too. Each program is asked in a process of its own: a
   slow one delays only its own marks, and one that hangs is left out until Arke is started again.

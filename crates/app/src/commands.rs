@@ -401,6 +401,13 @@ pub(crate) static COMMANDS: &[Command] = &[
         [],
         crate::explorer::TogglePreviewDetails
     ),
+    // No key by default: the switch over the preview pane does the same.
+    command!(
+        "toggle_preview_history",
+        EXPLORER,
+        [],
+        crate::explorer::TogglePreviewHistory
+    ),
     // No key by default (#489): a group header's menu does the same.
     command!(
         "collapse_all_groups",

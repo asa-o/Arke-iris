@@ -1373,6 +1373,8 @@ pub(crate) struct Settings {
     /// The preview pane's details under the preview are folded away, so the preview takes their
     /// room (#180).
     pub(crate) preview_info_hidden: bool,
+    /// The preview pane shows the history of the branch in a Git working copy, not the preview.
+    pub(crate) preview_history: bool,
     /// Size Quick Look's card was dragged to, app-wide (`None`: follows the window).
     pub(crate) look_width: Option<u16>,
     pub(crate) look_height: Option<u16>,
@@ -1633,6 +1635,7 @@ impl Default for Settings {
             preview_room: None,
             preview_split: None,
             preview_info_hidden: false,
+            preview_history: false,
             look_width: None,
             look_height: None,
             video_volume: 100,

@@ -70,6 +70,7 @@ use super::{AppEvent, Explorer, kind_icon, spawn_thread};
 use office::{SlidesView, WorkbookView};
 
 mod folder_total;
+mod git_history;
 mod load;
 mod office;
 mod pane;
@@ -82,6 +83,7 @@ mod zoom;
 use crate::splitter::{DragEnd, Splitter};
 use crate::theme;
 // The Length and Bitrate columns read the way the preview's details do (`explorer/reads.rs`).
+pub(crate) use git_history::{HistoryFound, HistoryPane};
 pub(super) use load::media_details_of;
 pub(super) use pane::preview_frame;
 pub(crate) use pane::{PreviewEvent, PreviewIcon, PreviewPane, PreviewProps, program_rows};
@@ -559,12 +561,17 @@ impl Explorer {
     /// Called on every render: when the preview is open and the cursor moved to another item,
     /// the preview reads it.
     pub(super) fn sync_preview(&mut self, cx: &mut Context<Self>) {
+        self.sync_history(cx);
         let mut props = self.preview_props();
         // Asked of the media cache while drawing, with the list's own pictures.
         props.icon = self.preview_icon(cx);
         self.preview.update(cx, |p, cx| p.set_props(props, cx));
         self.follow_external_preview(cx);
         if !(self.quick_look.open || self.preview_shown() || self.hosts_shared_preview()) {
+            return;
+        }
+        // The history is shown in its place: the item is read once the preview is back.
+        if self.git_history_on == Some(true) && !self.quick_look.open {
             return;
         }
         let Some((path, entry)) = self.preview_target() else {
@@ -637,7 +644,9 @@ impl Explorer {
     /// Ctrl+C: the text selected in the preview, while there is some (#273); `false` leaves the
     /// key to the files.
     pub(super) fn copy_preview_text(&self, cx: &gpui::App) -> bool {
-        self.preview.read(cx).copy_text()
+        // Not what is still selected behind the history.
+        let behind = self.git_history_on == Some(true) && !self.quick_look.open;
+        !behind && self.preview.read(cx).copy_text()
     }
 
     /// The "Show or hide the preview's details" command (#180).
@@ -1111,6 +1120,9 @@ impl Explorer {
     /// Side preview pane (inside the paper, right of the list).
     /// What the preview pane shows, for screen readers: the item's name and details.
     pub(super) fn preview_a11y_description(&self, cx: &gpui::App) -> Option<String> {
+        if self.git_history_on == Some(true) {
+            return Some(t!("git_history.title").into_owned());
+        }
         if self.selection.len() > 1 && !self.search.mode {
             return Some(tn!("preview.selected", self.selection.len()).into_owned());
         }
@@ -1138,12 +1150,15 @@ impl Explorer {
     /// What the side preview shows: a summary of a multiple selection in `frame` (previewing the
     /// cursor item means little then), else the preview, which draws its own frame from the
     /// props (`sync_preview` hands them over before this is drawn). Drawn as its own view, the
-    /// preview redraws without this pane when a read lands.
+    /// preview redraws without this pane when a read lands. In a Git working copy the history can
+    /// be there instead (`preview/git_history.rs`).
     pub(super) fn side_preview(&self, frame: impl FnOnce() -> gpui::Div) -> AnyElement {
-        if self.selection.len() > 1 && !self.search.mode {
-            return self.selection_summary(frame());
-        }
-        self.preview.clone().into_any_element()
+        self.with_history(|| {
+            if self.selection.len() > 1 && !self.search.mode {
+                return self.selection_summary(frame());
+            }
+            self.preview.clone().into_any_element()
+        })
     }
 
     /// Modified-date range of the selection, from its oldest and newest modified time (a single
