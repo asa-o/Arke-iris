@@ -99,6 +99,7 @@ impl Render for Workspace {
         Self::whats_new_on_startup(window, cx);
         Self::welcome_on_startup(window, cx);
         self.sync_shown_workspace(window, cx);
+        self.sync_auto_close(window, cx);
         self.save_session_if_changed(window, cx);
         self.refresh_compare(cx);
         let horizontal = Self::horizontal_tabs(cx);

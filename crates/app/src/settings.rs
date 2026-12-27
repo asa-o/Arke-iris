@@ -170,7 +170,7 @@ mod lenient {
         )*};
     }
 
-    fields!(page, expanded, searches, scope, split);
+    fields!(page, expanded, searches, touched, scope, split);
 }
 
 /// 0.10 fails to parse a settings file whose `material` it doesn't know and then uses every
@@ -263,6 +263,42 @@ pub(crate) enum LastTabAction {
     CloseWindow,
     /// The tab stays and shows Home.
     Home,
+}
+
+/// How long a tab is left alone before it closes on its own (`workspace/auto_close.rs`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) enum AutoCloseTabs {
+    #[default]
+    #[serde(rename = "never")]
+    Never,
+    #[serde(rename = "6h")]
+    Hours6,
+    #[serde(rename = "12h")]
+    Hours12,
+    #[serde(rename = "1d")]
+    Day,
+    #[serde(rename = "3d")]
+    Days3,
+    #[serde(rename = "7d")]
+    Week,
+    #[serde(rename = "30d")]
+    Days30,
+}
+
+impl AutoCloseTabs {
+    /// `None`: tabs stay.
+    pub(crate) const fn after(self) -> Option<std::time::Duration> {
+        let hours = match self {
+            Self::Never => return None,
+            Self::Hours6 => 6,
+            Self::Hours12 => 12,
+            Self::Day => 24,
+            Self::Days3 => 3 * 24,
+            Self::Week => 7 * 24,
+            Self::Days30 => 30 * 24,
+        };
+        Some(std::time::Duration::from_hours(hours))
+    }
 }
 
 /// Dark, light, or follow the system.
@@ -493,6 +529,14 @@ pub(crate) struct SessionTab {
         deserialize_with = "lenient::searches"
     )]
     pub(crate) searches: Vec<Option<SessionSearch>>,
+    /// When the tab was last used, in seconds since 1970, while tabs close on their own after a
+    /// time (`workspace/auto_close.rs`). `None` counts from when the tab is opened.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "lenient::touched"
+    )]
+    pub(crate) touched: Option<u64>,
     /// Keys this version doesn't know, such as a later version's: kept and written back as they
     /// were, as [`Settings::other`] is.
     #[serde(flatten)]
@@ -1098,6 +1142,8 @@ pub(crate) struct Settings {
     pub(crate) new_tab_folder: Option<PathBuf>,
     /// What closing the last tab does (#253, #255).
     pub(crate) last_tab: LastTabAction,
+    /// Tabs not used for this long close on their own, but for pinned ones.
+    pub(crate) auto_close_tabs: AutoCloseTabs,
     pub(crate) density: Density,
     /// Preview pane on the right.
     pub(crate) preview_pane: bool,
@@ -1528,6 +1574,7 @@ impl Default for Settings {
             new_tab: NewTabAction::default(),
             new_tab_folder: None,
             last_tab: LastTabAction::default(),
+            auto_close_tabs: AutoCloseTabs::default(),
             density: Density::default(),
             preview_pane: false,
             external_preview: String::new(),

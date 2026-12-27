@@ -911,6 +911,21 @@ impl Explorer {
         self.confirm_dialog.open.as_ref().map(|c| c.ok.to_string())
     }
 
+    /// Whether something is under way here that ends with the pane: a file operation shown on its
+    /// card, a name being typed, a question waiting for an answer. A tab doesn't close on its own
+    /// meanwhile (`workspace/auto_close.rs`).
+    pub(crate) fn holds_work(&self) -> bool {
+        self.running.count() > 0
+            || self.renaming.is_some()
+            || self.confirm_dialog.open.is_some()
+            || !self.confirm_dialog.bin_asks.is_empty()
+            || self.too_big_ask.is_some()
+            || self.redirect_ask.is_some()
+            || self.admin_ask.is_some()
+            || self.taken_name.is_some()
+            || !self.properties_ask.is_empty()
+    }
+
     /// What this pane asks while a page covers it, for the window to draw over the page: the pane
     /// isn't drawn then, but the sidebar's menus still work through it.
     pub(crate) fn render_questions(

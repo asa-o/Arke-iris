@@ -39,6 +39,7 @@ mod archive_out;
 mod archive_password;
 mod archives;
 mod arrange;
+mod auto_close;
 mod blank_disc;
 mod check_over_thumbnail;
 mod click_parity;
@@ -3602,6 +3603,7 @@ fn saved_tab(path: &str, home: bool) -> crate::settings::SessionTab {
         page: None,
         expanded: Vec::new(),
         searches: Vec::new(),
+        touched: None,
         other: serde_json::Map::new(),
     }
 }

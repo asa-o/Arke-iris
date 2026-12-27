@@ -236,6 +236,8 @@ impl Workspace {
         };
         let serial = self.tab_flash.map_or(0, |(_, s)| s.wrapping_add(1));
         self.tab_flash = Some((id, serial));
+        // Asked for again in the background: it is in use.
+        self.touch_tab(ix);
         cx.notify();
     }
 
@@ -899,6 +901,8 @@ impl Workspace {
             return;
         };
         tab.pinned = !tab.pinned;
+        // Unpinned, its time to close on its own starts now.
+        tab.touched = super::auto_close::now();
         tab.hold_all();
         // The name goes with the pin.
         tab.name = None;

@@ -78,7 +78,9 @@ used. Feedback in [issues](https://github.com/Koimsurai/Arke/issues) is welcome.
   and a path typed in the Go to folder box; only that box's first row (nothing typed) asks for a
   second tab on the current folder.
   The menu of several selected folders opens each in a tab or a window of its own, up to 8.
-  Settings › Tabs and windows can have a double click close a tab (never a pinned one).
+  Settings › Tabs and windows can have a double click close a tab (never a pinned one), and can close
+  the tabs you haven't used for a while, from 6 hours to 30 days. The time runs from when a tab was
+  last used, also while Arke isn't open; a pinned tab and the one you are on stay.
   Ctrl+Shift+T reopens a closed tab with its Back and Forward history, each side of a split tab
   with its own, and a tab moved to another window keeps its history too. Both keep what the tab was
   searched for as well.

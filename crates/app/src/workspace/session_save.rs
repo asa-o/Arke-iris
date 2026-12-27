@@ -69,6 +69,8 @@ impl Workspace {
     /// This window's tabs; `expanded`: with each pane's expanded folders.
     fn snapshot(&self, expanded: bool, cx: &App) -> crate::settings::Session {
         let shown = self.saved.shown();
+        // A saved workspace's tabs start afresh each time it is opened.
+        let timed = !expanded && Self::auto_close_after(cx).is_some();
         let mut tabs: Vec<crate::settings::SessionTab> = Vec::with_capacity(self.tabs.len());
         let mut shown_tabs = Vec::new();
         // The tabs saved, by id.
@@ -112,6 +114,7 @@ impl Workspace {
                 synced: tab.pair.synced && panes.len() > 1,
                 home: self.tab_has_home(ix),
                 page: self.tab_page(ix, cx),
+                touched: timed.then_some(tab.touched),
                 panes,
                 other: serde_json::Map::new(),
             });
@@ -138,6 +141,7 @@ impl Workspace {
     /// the snapshot field by field; a `false` only costs building it.
     pub(super) fn session_matches(&self, saved: &crate::settings::Session, cx: &App) -> bool {
         let shown = self.saved.shown();
+        let timed = Self::auto_close_after(cx).is_some();
         // How many tabs the snapshot keeps (those with a path), and which came from the shown
         // workspace.
         let mut kept = 0;
@@ -172,6 +176,7 @@ impl Workspace {
                 tab.pair.synced && panes > 1,
                 self.tab_has_home(ix),
                 self.tab_page(ix, cx),
+                timed.then_some(tab.touched),
             );
             let have = (
                 saved_tab.active_pane,
@@ -180,6 +185,7 @@ impl Workspace {
                 saved_tab.synced,
                 saved_tab.home,
                 saved_tab.page,
+                saved_tab.touched,
             );
             let own_name = tab.name.as_deref().filter(|_| tab.pinned);
             if saved_tab.panes.len() != panes
