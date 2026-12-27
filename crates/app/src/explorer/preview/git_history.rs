@@ -597,7 +597,7 @@ impl HistoryPane {
             div()
                 .min_w_0()
                 .truncate()
-                .text_size(theme::fs_12())
+                .text_size(theme::history_text().fs_12())
                 .text_color(theme::text_subtle())
                 .child(text)
         };
@@ -634,9 +634,9 @@ impl HistoryPane {
                 .child(
                     div()
                         .flex_none()
-                        .w(theme::scaled_px(12.))
+                        .w(theme::history_text().width_for(12.))
                         .text_center()
-                        .text_size(theme::fs_11())
+                        .text_size(theme::history_text().fs_11())
                         .font_weight(theme::FW_STRONG)
                         .text_color(color)
                         .child(letter),
@@ -654,7 +654,7 @@ impl HistoryPane {
                 .flex()
                 .items_center()
                 .justify_center()
-                .text_size(theme::fs_12())
+                .text_size(theme::history_text().fs_12())
                 .text_color(theme::text_subtle())
                 .child(text)
                 .into_any_element()
@@ -742,7 +742,13 @@ impl Render for HistoryPane {
             .px(theme::s_8())
             .pt(theme::s_8())
             .pb(theme::s_2())
-            .child(div().flex_1().min_h_0().child(self.contents(cx)))
+            .child(
+                div()
+                    .flex_1()
+                    .min_h_0()
+                    .when_some(theme::history_font(), gpui::Styled::font_family)
+                    .child(self.contents(cx)),
+            )
     }
 }
 
@@ -903,7 +909,7 @@ fn watches(fs: &dyn Fs, place: &Place, changed: &flume::Sender<()>) -> Vec<Box<d
 }
 
 fn row_h() -> Pixels {
-    theme::height_for_text(24., 1., 12.)
+    theme::history_text().height_for(24., 1., 12.)
 }
 
 /// How far apart the lines are.
@@ -981,7 +987,7 @@ fn told(text: &str, with: &str) -> AnyElement {
         .flex_1()
         .min_w_0()
         .truncate()
-        .text_size(theme::fs_12())
+        .text_size(theme::history_text().fs_12())
         .text_color(theme::text_subtle())
         .child(StyledText::new(whole).with_highlights([(0..text.len(), main)]))
         .into_any_element()
@@ -992,11 +998,11 @@ fn names(refs: &[Ref], line: TagColor) -> Vec<AnyElement> {
     let chip = |text: SharedString| {
         div()
             .flex_initial()
-            .min_w(theme::scaled_px(24.))
-            .max_w(theme::width_for_text(120.))
+            .min_w(theme::history_text().width_for(24.))
+            .max_w(theme::history_text().width_for(120.))
             .px(theme::s_6())
             .rounded(theme::R_FULL)
-            .text_size(theme::fs_11())
+            .text_size(theme::history_text().fs_11())
             .truncate()
             .child(text)
     };

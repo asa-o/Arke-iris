@@ -737,6 +737,35 @@ pub(super) static ROWS: &[Row] = &[
         "arrange",
         "customize",
     ]),
+    Row::new(
+        (P::Appearance, G::Type, 50),
+        "history-font",
+        "settings.history_font",
+        appearance::history_font,
+    )
+    .words(&["git log", "commits", "monospace"])
+    .holds(plain!(history_font, |s| if s.history_font.is_empty() {
+        t!("settings.history_font_same")
+    } else {
+        Cow::Owned(s.history_font.clone())
+    })),
+    Row::new(
+        (P::Appearance, G::Type, 51),
+        "history-text-size",
+        "settings.history_text_size",
+        appearance::history_text_size,
+    )
+    .sub()
+    .words(&["git log", "commits", "font size"])
+    .holds(plain!(history_text_size, |s| s
+        .history_text_size
+        .map_or_else(
+            || t!(
+                "settings.history_text_size_same",
+                percent = theme::text_size_pct()
+            ),
+            |pct| Cow::Owned(format!("{pct}%"))
+        ))),
     // Browsing.
     Row::new(
         (P::Browsing, G::Shown, 10),

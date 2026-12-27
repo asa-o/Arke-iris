@@ -200,6 +200,7 @@ used. Feedback in [issues](https://github.com/Koimsurai/Arke/issues) is welcome.
 - Interface scale from 80% to 150%, on top of Windows' own scale.
 - The text alone can be larger or smaller: it follows "Text size" in Windows' accessibility settings, or a size of its own. Rows, buttons and columns grow with it.
 - Any installed font for the interface, in any of its weights up to semibold.
+- The Git history can have a font and a text size of its own.
 - A command palette (Ctrl+Shift+P) for every command, and shortcuts you can change: as many keys for
   a command as you like. "Invert selection" is one of them, without a key until you give it one.
 

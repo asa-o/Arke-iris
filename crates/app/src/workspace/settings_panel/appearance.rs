@@ -227,7 +227,60 @@ pub(super) fn background(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyEl
 }
 
 pub(super) fn font(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
-    font_card(p.s, &p.panel.fonts, p.ui)
+    font_card(
+        &FontCard {
+            id: "font",
+            icon: Icon::Font,
+            title: t!("settings.font"),
+            none: t!("settings.font_default"),
+            none_font: theme::default_ui_font(),
+            chosen: &p.s.font,
+            choose: |st, name| {
+                // The weight was chosen among the other font's.
+                st.font_weight = Settings::default().font_weight;
+                st.font = name;
+            },
+        },
+        &p.panel.fonts,
+        p.ui,
+    )
+}
+
+/// The Git history's font: the interface's, or one of its own.
+pub(super) fn history_font(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    font_card(
+        &FontCard {
+            id: "history-font",
+            icon: Icon::History,
+            title: t!("settings.history_font"),
+            none: t!("settings.history_font_same"),
+            none_font: theme::ui_font_at(gpui::FontWeight::NORMAL).family,
+            chosen: &p.s.history_font,
+            choose: |st, name| st.history_font = name,
+        },
+        &p.panel.fonts,
+        p.ui,
+    )
+}
+
+/// The Git history's text size: the interface's, or one of its own.
+pub(super) fn history_text_size(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    let same = t!(
+        "settings.history_text_size_same",
+        percent = theme::text_size_pct()
+    );
+    let mut options = vec![(None, same)];
+    options.extend(theme::TEXT_SIZES.map(|pct| (Some(pct), Cow::Owned(format!("{pct}%")))));
+    sub_row(
+        t!("settings.history_text_size"),
+        choice(
+            "history-text-size",
+            &options,
+            p.s.history_text_size,
+            |st, v| st.history_text_size = v,
+            p.ui,
+        ),
+    )
 }
 
 /// The weights ordinary text can have in the chosen font (#1408): the font's own, up to the
@@ -509,9 +562,22 @@ fn custom_editor(input: &Entity<TextInput>, window: &Window, cx: &App) -> AnyEle
         .into_any_element()
 }
 
-/// Font: every installed font, with the default first.
-fn font_card(s: &Settings, fonts: &std::rc::Rc<Vec<SharedString>>, ui: &Ui) -> AnyElement {
-    let mut options: Vec<(usize, Cow<'static, str>)> = vec![(0, t!("settings.font_default"))];
+/// A setting that is a font.
+struct FontCard<'a> {
+    id: &'static str,
+    icon: Icon,
+    title: Cow<'static, str>,
+    /// What choosing none is called, and the font that is then used.
+    none: Cow<'static, str>,
+    none_font: SharedString,
+    /// The font's name; empty for none.
+    chosen: &'a str,
+    choose: fn(&mut Settings, String),
+}
+
+/// Font: every installed font, after none.
+fn font_card(card: &FontCard<'_>, fonts: &std::rc::Rc<Vec<SharedString>>, ui: &Ui) -> AnyElement {
+    let mut options: Vec<(usize, Cow<'static, str>)> = vec![(0, card.none.clone())];
     options.extend(
         fonts
             .iter()
@@ -521,20 +587,20 @@ fn font_card(s: &Settings, fonts: &std::rc::Rc<Vec<SharedString>>, ui: &Ui) -> A
     // Fonts still loading, or the font was removed: show the configured name anyway.
     let mut current = fonts
         .iter()
-        .position(|name| name.as_ref() == s.font)
+        .position(|name| name.as_ref() == card.chosen)
         .map_or(0, |ix| ix + 1);
-    if current == 0 && !s.font.is_empty() {
+    if current == 0 && !card.chosen.is_empty() {
         current = options.len();
-        options.push((current, Cow::Owned(s.font.clone())));
+        options.push((current, Cow::Owned(card.chosen.to_owned())));
     }
-    // Each option is drawn in its own font; "Default" in the default UI font.
+    // Each option is drawn in its own font; none in the one that is then used.
     let names: std::rc::Rc<Vec<SharedString>> = std::rc::Rc::new(
         options
             .iter()
             .enumerate()
             .map(|(ix, (_, name))| {
                 if ix == 0 {
-                    theme::default_ui_font()
+                    card.none_font.clone()
                 } else {
                     SharedString::from(name.to_string())
                 }
@@ -553,23 +619,22 @@ fn font_card(s: &Settings, fonts: &std::rc::Rc<Vec<SharedString>>, ui: &Ui) -> A
         .child(t!("settings.font_sample").into_owned())
         .into_any_element();
     let fonts = Rc::clone(fonts);
+    let choose = card.choose;
     row(
-        Icon::Font,
-        t!("settings.font").into_owned().into(),
+        card.icon,
+        card.title.clone().into_owned().into(),
         Some(sample),
         choice_with(
-            "font",
+            card.id,
             &options,
             current,
             move |ix: usize, cx| {
                 let fonts = Rc::clone(&fonts);
                 set(cx, move |st| {
-                    // The weight was chosen among the other font's.
-                    st.font_weight = Settings::default().font_weight;
                     if ix == 0 {
-                        st.font.clear();
+                        choose(st, String::new());
                     } else if let Some(name) = fonts.get(ix - 1) {
-                        st.font = name.to_string();
+                        choose(st, name.to_string());
                     }
                 });
             },

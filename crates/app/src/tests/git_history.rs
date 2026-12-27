@@ -412,3 +412,46 @@ fn the_files_stay_open_and_in_place_as_a_commit_comes_in(cx: &mut TestAppContext
         assert_eq!(open.map(|files| files.len()), Some(50));
     }
 }
+
+/// The history's own font and text size, chosen in Settings, are drawn at once, and nothing else
+/// changes with them.
+#[gpui::test]
+#[cfg_attr(not(windows), ignore = "written with Windows paths")]
+fn the_history_has_a_text_size_of_its_own(cx: &mut TestAppContext) {
+    use crate::theme;
+    let fs = FakeFs::new();
+    repository(&fs, DIR, 100);
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::new(FakeShell::default()), DIR);
+    wait_until(cx, &view, "load", loaded(DIR));
+    cx.simulate_resize(gpui::size(gpui::px(1200.), gpui::px(600.)));
+    cx.dispatch_action(TogglePreviewHistory);
+    wait_for(cx, &view, "Commit 100", 100);
+    let set = |cx: &mut VisualTestContext, own: Option<u32>, all: Option<u32>| {
+        cx.update(|window, cx| {
+            SettingsStore::global(cx).update(cx, |s, cx| {
+                s.update(
+                    |st| {
+                        st.history_text_size = own;
+                        st.text_size = all;
+                    },
+                    cx,
+                );
+            });
+            crate::workspace::apply_theme(window, cx);
+        });
+        let row = drawn(cx, "history-commit-1").unwrap().size.height;
+        (row, theme::history_text().fs_12())
+    };
+    let px = gpui::px;
+    let (row, text) = set(cx, None, None);
+    let (list_row, list_text) = (theme::h_row(), theme::fs_14());
+    assert_eq!((row, text), (px(24.), px(12.)));
+    let (large, text) = set(cx, Some(200), None);
+    assert_eq!(text, px(24.));
+    assert!(large - text >= row - px(12.), "the text has its room");
+    assert_eq!((theme::h_row(), theme::fs_14()), (list_row, list_text));
+    // Its own counts, whatever the interface's is; without one it follows.
+    assert_eq!(set(cx, Some(100), Some(150)), (row, px(12.)));
+    assert_eq!(set(cx, None, Some(150)).1, px(18.));
+    assert_eq!(set(cx, Some(90), None), (row, px(10.8)));
+}
