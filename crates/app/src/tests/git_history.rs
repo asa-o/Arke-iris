@@ -25,8 +25,42 @@ fn file(name: &str) -> Entry {
     Entry::new(name, EntryKind::File, 1, None, 0)
 }
 
-/// Adds the commit `n`, made from `parents`, to the repository `dir`.
+/// Adds the object `n` to the repository `dir`.
+fn add_object(fs: &FakeFs, dir: &str, n: usize, kind: &str, content: &[u8]) {
+    let mut packed = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::none());
+    let head = format!("{kind} {}\0", content.len());
+    std::io::Write::write_all(&mut packed, &[head.as_bytes(), content].concat()).unwrap();
+    let objects = Path::new(dir).join(".git").join("objects");
+    let at = objects.join(&id(n)[..2]).join(&id(n)[2..]);
+    fs.set_content(at, packed.finish().unwrap());
+}
+
+/// Adds the folder `n` of a commit, with `items`: each one's name and object, a folder when the
+/// name ends in `/`.
+fn add_tree(fs: &FakeFs, dir: &str, n: usize, items: &[(&str, usize)]) {
+    let mut content = Vec::new();
+    for (name, of) in items {
+        let mode = if name.ends_with('/') {
+            "40000"
+        } else {
+            "100644"
+        };
+        let name = name.trim_end_matches('/');
+        content.extend_from_slice(format!("{mode} {name}\0").as_bytes());
+        let mut id = [0; 20];
+        id[12..].copy_from_slice(&(*of as u64).to_be_bytes());
+        content.extend_from_slice(&id);
+    }
+    add_object(fs, dir, n, "tree", &content);
+}
+
+/// Adds the commit `n`, made from `parents`, to the repository `dir`. Its files can't be read.
 fn add_commit(fs: &FakeFs, dir: &str, n: usize, parents: &[usize]) {
+    add_commit_of(fs, dir, n, parents, 0);
+}
+
+/// Adds the commit `n`, made from `parents`, with the files of the folder `tree`.
+fn add_commit_of(fs: &FakeFs, dir: &str, n: usize, parents: &[usize], tree: usize) {
     let parents: String = parents
         .iter()
         .map(|parent| ["parent ", &id(*parent), "\n"].concat())
@@ -34,17 +68,9 @@ fn add_commit(fs: &FakeFs, dir: &str, n: usize, parents: &[usize]) {
     let content = format!(
         "tree {}\n{parents}author A Tester <a@example.com> {n} +0000\n\
          committer A Tester <a@example.com> {n} +0000\n\nCommit {n}\n\nMore of {n}\n",
-        id(0)
+        id(tree)
     );
-    let mut packed = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::none());
-    std::io::Write::write_all(
-        &mut packed,
-        format!("commit {}\0{content}", content.len()).as_bytes(),
-    )
-    .unwrap();
-    let objects = Path::new(dir).join(".git").join("objects");
-    let at = objects.join(&id(n)[..2]).join(&id(n)[2..]);
-    fs.set_content(at, packed.finish().unwrap());
+    add_object(fs, dir, n, "commit", content.as_bytes());
 }
 
 /// Has the branch `main` of the repository `dir` at the commit `n`.
@@ -264,4 +290,125 @@ fn a_history_that_cant_be_read_says_so(cx: &mut TestAppContext) {
     move_to(&fs, DIR, 1);
     fs.emit_changed(Path::new(r"C:\repo\.git\refs"), &["main"]);
     wait_for(cx, &view, "Commit 1", 1);
+}
+
+fn files(view: &Explorer, at: usize, cx: &App) -> Option<Vec<String>> {
+    view.git_history.read(cx).files(at)
+}
+
+#[gpui::test]
+#[cfg_attr(not(windows), ignore = "written with Windows paths")]
+fn a_click_on_a_commit_lists_its_files(cx: &mut TestAppContext) {
+    let fs = FakeFs::new();
+    repository(&fs, DIR, 100);
+    add_tree(
+        &fs,
+        DIR,
+        5001,
+        &[("old.txt", 6001), ("same.txt", 6002), ("src/", 5002)],
+    );
+    add_tree(&fs, DIR, 5002, &[("b.txt", 6003), ("gone.txt", 6004)]);
+    add_tree(
+        &fs,
+        DIR,
+        5003,
+        &[("new.txt", 6005), ("same.txt", 6002), ("src/", 5004)],
+    );
+    add_tree(&fs, DIR, 5004, &[("b.txt", 6006), ("moved.txt", 6001)]);
+    add_commit_of(&fs, DIR, 98, &[97], 5001);
+    add_commit_of(&fs, DIR, 99, &[98], 5003);
+    add_commit_of(&fs, DIR, 100, &[99], 5003);
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::new(FakeShell::default()), DIR);
+    wait_until(cx, &view, "load", loaded(DIR));
+    cx.simulate_resize(gpui::size(gpui::px(1200.), gpui::px(600.)));
+    cx.dispatch_action(TogglePreviewHistory);
+    wait_for(cx, &view, "Commit 100", 100);
+    let tall = drawn(cx, "history-commit-0").unwrap().size.height;
+    let next = drawn(cx, "history-commit-2").unwrap().top();
+    click(cx, "history-commit-1");
+    wait_until_app(cx, &view, "the files", |v, cx| files(v, 1, cx).is_some());
+    let expected = [
+        "A new.txt",
+        "M src/b.txt",
+        "D src/gone.txt",
+        "R src/moved.txt",
+    ];
+    let listed = |cx: &mut VisualTestContext, at| view.update(cx, |v, cx| files(v, at, cx));
+    assert_eq!(listed(cx, 1).unwrap(), expected);
+    // The pointer still rests on the commit: nothing comes up over them.
+    cx.executor().advance_clock(Duration::from_secs(2));
+    cx.run_until_parked();
+    assert!(drawn(cx, "tooltip-card").is_none());
+    // They stand between it and the next one.
+    let below = drawn(cx, "history-file-1-3").unwrap();
+    assert_eq!(below.bottom(), next + tall * 4.);
+    assert_eq!(
+        drawn(cx, "history-commit-2").unwrap().top(),
+        next + tall * 4.
+    );
+    // Another one is open too: this one changed nothing, which a row says.
+    click(cx, "history-commit-0");
+    wait_until_app(cx, &view, "no files", |v, cx| {
+        files(v, 0, cx).is_some_and(|files| files.is_empty())
+    });
+    assert!(drawn(cx, "history-file-0-0").is_some());
+    assert!(drawn(cx, "history-file-1-0").is_some());
+    // A screen reader is told what was done to a file.
+    screen::connect(cx);
+    let screen = screen::Screen::read(cx);
+    let told = screen.nodes().any(|node| {
+        let label = node.label();
+        label.contains("src/moved.txt") && label.contains("old.txt")
+    });
+    assert!(told, "the file that was moved isn't told of");
+    // Another click folds them away.
+    click(cx, "history-commit-0");
+    click(cx, "history-commit-1");
+    assert!(drawn(cx, "history-file-1-0").is_none());
+    assert_eq!(drawn(cx, "history-commit-2").unwrap().top(), next);
+    // One whose files the repository doesn't have says so, in one row.
+    click(cx, "history-commit-2");
+    wait_until_app(cx, &view, "the read to fail", |v, cx| {
+        v.git_history.read(cx).files_failed(2)
+    });
+    assert!(drawn(cx, "history-file-2-0").is_some());
+    assert!(drawn(cx, "history-file-2-1").is_none());
+}
+
+#[gpui::test]
+#[cfg_attr(not(windows), ignore = "written with Windows paths")]
+fn the_files_stay_open_and_in_place_as_a_commit_comes_in(cx: &mut TestAppContext) {
+    let fs = FakeFs::new();
+    repository(&fs, DIR, 100);
+    let names: Vec<String> = (10..60).map(|n| format!("{n}.txt")).collect();
+    let many: Vec<(&str, usize)> = names.iter().map(|name| (name.as_str(), 6001)).collect();
+    add_tree(&fs, DIR, 5001, &[]);
+    add_tree(&fs, DIR, 5002, &many);
+    add_commit_of(&fs, DIR, 98, &[97], 5001);
+    add_commit_of(&fs, DIR, 99, &[98], 5002);
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::new(FakeShell::default()), DIR);
+    wait_until(cx, &view, "load", loaded(DIR));
+    cx.simulate_resize(gpui::size(gpui::px(1200.), gpui::px(600.)));
+    cx.dispatch_action(TogglePreviewHistory);
+    wait_for(cx, &view, "Commit 100", 100);
+    click(cx, "history-commit-1");
+    wait_until_app(cx, &view, "the files", |v, cx| {
+        files(v, 1, cx).is_some_and(|files| files.len() == 50)
+    });
+    // Between the files, then past them.
+    let scroll = view.update(cx, |v, cx| v.git_history.read(cx).scroll_handle());
+    let row = drawn(cx, "history-commit-0").unwrap().size.height;
+    for (n, above) in [(101, 20.5), (102, 70.5)] {
+        scroll.set_offset(gpui::point(gpui::px(0.), -row * above));
+        drawn(cx, "history");
+        add_commit(&fs, DIR, n, &[n - 1]);
+        move_to(&fs, DIR, n);
+        fs.emit_changed(Path::new(r"C:\repo\.git\refs"), &["main"]);
+        wait_for(cx, &view, &format!("Commit {n}"), n);
+        let moved = scroll.offset().y + row * (above + 1.);
+        assert!(moved.abs() < gpui::px(1.), "off by {moved:?}");
+        let at = n - 99;
+        let open = view.update(cx, |v, cx| files(v, at, cx));
+        assert_eq!(open.map(|files| files.len()), Some(50));
+    }
 }

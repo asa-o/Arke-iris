@@ -335,3 +335,127 @@ fn lines_move_over_when_one_left_of_them_ends() {
     let rows = graph(&["az", "b"]);
     assert!(drawn(&rows)[1].1.contains(&(Past(0, 0), 0)));
 }
+
+/// The files of each commit of `history` are what `git` says.
+fn assert_files_as_git_says(dir: &Path, history: &History) {
+    let place = place(&RealFs, dir).unwrap().unwrap();
+    for commit in &history.commits {
+        let id = commit.id.hex();
+        let parent = commit.parents.first().map(CommitId::hex);
+        let mut args = vec!["-c", "core.quotepath=false", "diff-tree", "-r", "-M100%"];
+        args.extend(["--no-commit-id", "--name-status", "--root"]);
+        args.extend(parent.as_deref());
+        args.push(&id);
+        let said = git(dir, &args);
+        let mut said: Vec<_> = said.lines().map(str::to_owned).collect();
+        let ours = changed_files(&RealFs, &place, commit.id, &|| false).unwrap();
+        let mut ours: Vec<_> = ours
+            .iter()
+            .map(|file| match &file.change {
+                Change::Added => format!("A\t{}", file.path),
+                Change::Modified => format!("M\t{}", file.path),
+                Change::Deleted => format!("D\t{}", file.path),
+                Change::Renamed(from) => format!("R100\t{from}\t{}", file.path),
+            })
+            .collect();
+        said.sort_unstable();
+        ours.sort_unstable();
+        assert_eq!(ours, said, "{}", commit.summary);
+    }
+}
+
+#[test]
+fn the_files_of_a_commit_are_what_git_says() {
+    let made = repository();
+    let dir = made.path();
+    write(dir, "a/deep/one.txt", "1");
+    write(dir, "a/deep/two.txt", "2");
+    write(dir, "a/書類.txt", "3");
+    write(dir, "gone.txt", "4");
+    write(dir, "becomes", "a file");
+    commit(dir, "many", 8);
+    write(dir, "a/deep/one.txt", "1, changed");
+    std::fs::remove_file(dir.join("gone.txt")).unwrap();
+    // One moved with its name, one renamed, and a file that makes way for a folder.
+    std::fs::create_dir(dir.join("b")).unwrap();
+    std::fs::rename(dir.join("a/deep/two.txt"), dir.join("b/two.txt")).unwrap();
+    std::fs::rename(dir.join("a/書類.txt"), dir.join("a/文書.txt")).unwrap();
+    std::fs::remove_file(dir.join("becomes")).unwrap();
+    write(dir, "becomes/a folder.txt", "5");
+    commit(dir, "changes", 9);
+    git(dir, &["update-index", "--chmod=+x", "one.txt"]);
+    let date = "2026-01-02T03:10:00+0900";
+    commit_at(dir, &["commit", "-q", "-m", "can be run"], date);
+    commit_at(
+        dir,
+        &["commit", "-q", "--allow-empty", "-m", "nothing"],
+        date,
+    );
+    let history = read_new(dir, ALL);
+    assert_eq!(history.commits.len(), 11);
+    assert_files_as_git_says(dir, &history);
+    let files = |at: usize| {
+        let place = place(&RealFs, dir).unwrap().unwrap();
+        changed_files(&RealFs, &place, history.commits[at].id, &|| false).unwrap()
+    };
+    assert!(files(0).is_empty());
+    assert_eq!(files(2).len(), 7, "{:?}", files(2));
+    git(dir, &["gc", "-q"]);
+    assert_files_as_git_says(dir, &history);
+}
+
+#[test]
+fn files_next_to_a_commit_the_repository_doesnt_have_arent_told() {
+    let made = repository();
+    let copies = tempfile::tempdir().unwrap();
+    let from = format!("file://{}", made.path().display()).replace('\\', "/");
+    git(
+        copies.path(),
+        &["clone", "-q", "--depth", "2", &from, "copy"],
+    );
+    let dir = copies.path().join("copy");
+    let history = read_new(&dir, ALL);
+    let place = place(&RealFs, &dir).unwrap().unwrap();
+    let files = |at: usize| changed_files(&RealFs, &place, history.commits[at].id, &|| false);
+    assert_eq!(files(0).unwrap().len(), 1);
+    assert!(files(history.commits.len() - 1).is_err());
+    let first = history.commits[0].id;
+    assert!(changed_files(&RealFs, &place, first, &|| true).is_err());
+}
+
+#[test]
+fn the_files_of_the_repository_this_is_in_are_as_git_says() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR"));
+    // Not in a source archive, nor where only the last commits were fetched.
+    let Ok(Some(place)) = place(&RealFs, dir) else {
+        return;
+    };
+    if place.shared.join("shallow").exists() {
+        return;
+    }
+    let read = read(&RealFs, &place, 25, &History::default(), &|| false);
+    assert_files_as_git_says(&place.root, &read.unwrap().unwrap());
+}
+
+#[test]
+fn lines_run_on_below_a_commit() {
+    let made = repository();
+    let rows = rows(&read_new(made.path(), ALL).commits);
+    for pair in rows.windows(2) {
+        // Each line that leaves a row comes into the next one.
+        let mut leave: Vec<_> = pair[0].below().iter().map(|line| line.course).collect();
+        let mut come: Vec<_> = pair[1]
+            .lines
+            .iter()
+            .filter_map(|line| match line.course {
+                Course::Past(at, _) | Course::Into(at) => Some(Course::Past(at, at)),
+                Course::From(_) => None,
+            })
+            .collect();
+        for lines in [&mut leave, &mut come] {
+            lines.sort_by_key(|course| format!("{course:?}"));
+        }
+        assert_eq!(leave, come);
+    }
+    assert!(rows.last().unwrap().below().is_empty());
+}

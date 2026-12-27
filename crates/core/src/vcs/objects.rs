@@ -29,6 +29,9 @@ pub(super) enum Kind {
     Tag,
 }
 
+/// The mode of a folder in a commit.
+pub(super) const FOLDER: u32 = 0o040_000;
+
 /// One item of a folder in a commit.
 #[derive(Debug)]
 pub(super) struct TreeItem {
@@ -39,7 +42,7 @@ pub(super) struct TreeItem {
 
 impl TreeItem {
     pub(super) const fn is_folder(&self) -> bool {
-        self.mode == 0o040_000
+        self.mode == FOLDER
     }
 
     /// Another repository, at one of its commits.

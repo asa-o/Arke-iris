@@ -15,13 +15,13 @@
 mod tests;
 
 use std::cmp::Reverse;
-use std::collections::{BinaryHeap, HashMap, HashSet};
+use std::collections::{BTreeMap, BinaryHeap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use super::git::{Last, Oid, SHA1, SHA256, last_commit, setting};
-use super::objects::{Kind, Objects};
+use super::objects::{FOLDER, Kind, Objects, TreeItem};
 use super::{Records, Unread, led, may_be_top, read_if_there, working_copy};
 use crate::fs::Fs;
 
@@ -65,6 +65,29 @@ pub struct Commit {
     pub message: String,
     /// When it was put in the repository, in seconds since 1970: what the commits are ordered by.
     committed: i64,
+}
+
+/// What a commit did to a file.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Change {
+    /// It is new.
+    Added,
+    /// It has other contents, or became another kind of file.
+    Modified,
+    /// It is gone.
+    Deleted,
+    /// It was at this path before, with the same contents.
+    Renamed(String),
+}
+
+/// A file a commit changed.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ChangedFile {
+    /// Its path from the top of the working copy, with `/` between folders; the one it had, when
+    /// it is gone.
+    pub path: String,
+    /// What was done to it.
+    pub change: Change,
 }
 
 /// What a name in a repository is.
@@ -182,6 +205,120 @@ pub fn read(
     }
     history.state = read_for;
     Ok(Some(history))
+}
+
+/// The files the commit `id` changed, by path: what differs from its first parent, so for a merge
+/// what it brought in. All its files for the first commit. An error when that can't be told, as
+/// when the repository doesn't have the parent, or `stale` says that nobody waits any more.
+pub fn changed_files(
+    fs: &dyn Fs,
+    place: &Place,
+    id: CommitId,
+    stale: &dyn Fn() -> bool,
+) -> Result<Vec<ChangedFile>, Unread> {
+    let folder = place.shared.join("objects");
+    let width = id.0.bytes().len();
+    let mut objects = Objects::open(fs, &place.root, folder, width).ok_or(Unread)?;
+    let Some((Kind::Commit, bytes)) = objects.read(id.0) else {
+        return Err(Unread);
+    };
+    let commit = parsed(id, &bytes).ok_or(Unread)?;
+    let new = objects.tree_of_commit(id.0).ok_or(Unread)?;
+    let old = match commit.parents.first() {
+        Some(parent) => Some(objects.tree_of_commit(parent.0).ok_or(Unread)?),
+        None => None,
+    };
+    let mut files = Vec::new();
+    let (mut added, mut deleted) = (Vec::new(), Vec::new());
+    // The folders that differ: the path, with a `/` at its end, and what it was and is.
+    let mut folders = vec![(String::new(), old, Some(new))];
+    while let Some((path, old, new)) = folders.pop() {
+        if stale() {
+            return Err(Unread);
+        }
+        if old == new {
+            continue;
+        }
+        let mut items: BTreeMap<String, [Option<(u32, Oid)>; 2]> = BTreeMap::new();
+        for (side, oid) in [old, new].into_iter().enumerate() {
+            for item in match oid {
+                Some(oid) => objects.tree(oid).ok_or(Unread)?,
+                None => Vec::new(),
+            } {
+                let TreeItem { mode, name, oid } = item;
+                items.entry(name).or_default()[side] = Some((mode, oid));
+            }
+        }
+        for (name, sides) in items {
+            let path = format!("{path}{name}");
+            let is_folder = |(mode, _): &(u32, Oid)| *mode == FOLDER;
+            let [was, is] = sides.map(|side| {
+                side.filter(|item| !is_folder(item))
+                    .map(|(mode, oid)| (kind_of(mode), oid))
+            });
+            match (was, is) {
+                (Some(was), Some(is)) if was != is => files.push(ChangedFile {
+                    path: path.clone(),
+                    change: Change::Modified,
+                }),
+                (Some((_, oid)), None) => deleted.push((path.clone(), oid)),
+                (None, Some((_, oid))) => added.push((path.clone(), oid)),
+                _ => {}
+            }
+            let [was, is] = sides.map(|side| side.filter(is_folder).map(|(_, oid)| oid));
+            if was != is {
+                folders.push((format!("{path}/"), was, is));
+            }
+        }
+    }
+    files.extend(moved(added, deleted));
+    files.sort_unstable_by(|a, b| a.path.cmp(&b.path));
+    Ok(files)
+}
+
+/// What kind of file `mode` says: of a plain one only whether it can be run, as Git itself does.
+const fn kind_of(mode: u32) -> u32 {
+    if mode & 0o170_000 == 0o100_000 {
+        0o100_000 | (mode & 0o100)
+    } else {
+        mode
+    }
+}
+
+/// The files that came and went. One that came with the contents of one that went is that one,
+/// renamed or moved; of several, the one of the same name.
+fn moved(added: Vec<(String, Oid)>, deleted: Vec<(String, Oid)>) -> Vec<ChangedFile> {
+    let name = |path: &str| path.rsplit('/').next().map(str::to_owned);
+    let mut gone: HashMap<Oid, Vec<String>> = HashMap::new();
+    for (path, oid) in deleted {
+        gone.entry(oid).or_default().push(path);
+    }
+    // Those that kept their name choose first.
+    let mut from: Vec<Option<String>> = vec![None; added.len()];
+    for same_name in [true, false] {
+        for ((path, oid), from) in added.iter().zip(&mut from) {
+            if from.is_none()
+                && let Some(gone) = gone.get_mut(oid)
+                && let Some(at) = gone
+                    .iter()
+                    .position(|gone| !same_name || name(gone) == name(path))
+            {
+                *from = Some(gone.remove(at));
+            }
+        }
+    }
+    let came = added
+        .into_iter()
+        .zip(from)
+        .map(|((path, _), from)| ChangedFile {
+            path,
+            change: from.map_or(Change::Added, Change::Renamed),
+        });
+    let went = gone.into_values().flatten().map(|path| ChangedFile {
+        path,
+        change: Change::Deleted,
+    });
+    came.chain(went).collect()
 }
 
 fn ids(text: &str) -> HashSet<Oid> {
