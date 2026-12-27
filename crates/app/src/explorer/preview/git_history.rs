@@ -13,8 +13,12 @@
 //! - Read again when the branch, or what other branches and tags are at, changes, and when the
 //!   window is come back to. Only while it is shown: a pane or tab in the back does it once it is
 //!   drawn. The commit at the top of the list stays there.
-//! - Resting on a commit shows its whole message, who wrote it, when, and its id.
+//! - Resting on a commit shows its whole message, who wrote it, when, and its id, unless its files
+//!   are open.
+//! - A click on a commit lists the files it changed in rows below it, and another click folds them
+//!   away. They are read then, and any number of commits can be open.
 
+use std::collections::HashMap;
 use std::ops::Range;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -25,8 +29,10 @@ use std::time::{Duration, Instant};
 use arke_core::fs::{Fs, WatchCallback, WatchEvent};
 use arke_core::tags::TagColor;
 use arke_core::vcs::Unread;
-use arke_core::vcs::graph::{self, Course, Row};
-use arke_core::vcs::history::{self, Commit, History, Place, Ref, RefKind};
+use arke_core::vcs::graph::{self, Course, Line, Row};
+use arke_core::vcs::history::{
+    self, Change, ChangedFile, Commit, CommitId, History, Place, Ref, RefKind,
+};
 use gpui::{
     AnyElement, App, Bounds, Context, EventEmitter, HighlightStyle, Pixels, Point, Rgba,
     SharedString, StyledText, Task, UniformListScrollHandle, Window, canvas, div, fill, point,
@@ -52,6 +58,8 @@ const MAX_COLUMNS: usize = 12;
 const REFS_SHOWN: usize = 2;
 /// Most lines of a message in the tooltip.
 const TOOLTIP_LINES: usize = 24;
+/// Reading a commit's files says so once it takes this long; most are there at once.
+const SLOW: Duration = Duration::from_millis(300);
 
 /// The colors of the lines after the branch's own, over and over.
 const COLORS: [TagColor; 6] = [
@@ -129,6 +137,37 @@ impl Drop for Running {
     }
 }
 
+/// A commit whose files are listed below it.
+struct Opened {
+    id: CommitId,
+    /// Its place among the commits shown.
+    at: usize,
+    /// `None` until they are read.
+    files: Option<Result<Vec<ChangedFile>, Unread>>,
+    since: Instant,
+    /// Ends the read when the commit is closed.
+    _reading: Running,
+}
+
+impl Opened {
+    /// How many rows are below the commit: its files, or one that says why there are none.
+    fn rows(&self) -> usize {
+        match &self.files {
+            Some(Ok(files)) => files.len().max(1),
+            Some(Err(Unread)) | None => 1,
+        }
+    }
+}
+
+/// What a row of the list is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Item {
+    /// The commit at this place.
+    Commit(usize),
+    /// Below the commit [`HistoryPane::opened`] has at a place, the row of this number.
+    Below(usize, usize),
+}
+
 /// The history as an entity of its own, which draws itself in the side preview's place.
 pub(crate) struct HistoryPane {
     services: Services,
@@ -140,6 +179,8 @@ pub(crate) struct HistoryPane {
     placing: Running,
     /// What was read of [`Self::place`]; `None` before the first time.
     read: Option<Shown>,
+    /// The commits whose files are listed, in the order of the list.
+    opened: Vec<Opened>,
     reading: Running,
     /// It has to be read again.
     stale: bool,
@@ -164,6 +205,7 @@ impl HistoryPane {
             placed: false,
             placing: Running::default(),
             read: None,
+            opened: Vec::new(),
             reading: Running::default(),
             stale: false,
             failed: false,
@@ -259,6 +301,7 @@ impl HistoryPane {
         }
         self.reading.stop();
         self.read = None;
+        self.opened.clear();
         self.watch = None;
         self.failed = false;
         self.stale = true;
@@ -349,74 +392,259 @@ impl HistoryPane {
         })
     }
 
-    /// Shows what was read. The commit at the top of the list stays there, unless that is the
-    /// list's own top.
+    /// Shows what was read.
     fn show(&mut self, history: History, rows: Vec<Row>) {
-        let base = self.scroll.0.borrow().base_handle.clone();
-        let (offset, tall) = (base.offset(), row_h());
-        let above = (-offset.y / tall).floor();
-        if above >= 1.
-            && let Some(before) = &self.read
-            && let Some(top) = before.history.commits.get(above as usize)
-            && let Some(now) = history
+        self.keeping_place(|this| {
+            let places: HashMap<CommitId, usize> = history
                 .commits
                 .iter()
-                .position(|commit| commit.id == top.id)
-        {
-            let y = offset.y - tall * (now as f32 - above);
-            base.set_offset(point(offset.x, y));
-        }
-        self.read = Some(Shown {
-            history: Arc::new(history),
-            rows: Rc::new(rows),
+                .enumerate()
+                .map(|(at, commit)| (commit.id, at))
+                .collect();
+            this.opened.retain_mut(|opened| {
+                let at = places.get(&opened.id);
+                opened.at = at.copied().unwrap_or_default();
+                at.is_some()
+            });
+            this.opened.sort_unstable_by_key(|opened| opened.at);
+            this.read = Some(Shown {
+                history: Arc::new(history),
+                rows: Rc::new(rows),
+            });
         });
     }
 
-    fn commits(&mut self, range: Range<usize>, cx: &mut Context<Self>) -> Vec<AnyElement> {
+    /// Runs `change`, which changes the rows. The one at the top of the list stays there, unless
+    /// that is the list's own top.
+    fn keeping_place(&mut self, change: impl FnOnce(&mut Self)) {
+        let base = self.scroll.0.borrow().base_handle.clone();
+        let (offset, tall) = (base.offset(), row_h());
+        let above = (-offset.y / tall).floor();
+        let top = (above >= 1.)
+            .then(|| match self.item(above as usize) {
+                Item::Commit(at) => (at, None),
+                Item::Below(of, row) => (self.opened[of].at, Some(row)),
+            })
+            .and_then(|(at, row)| Some((self.read.as_ref()?.history.commits.get(at)?.id, row)));
+        change(self);
+        let Some((id, row)) = top else {
+            return;
+        };
+        let Some(at) = self
+            .read
+            .as_ref()
+            .and_then(|read| read.history.commits.iter().position(|c| c.id == id))
+        else {
+            return;
+        };
+        let before = self.opened.iter().take_while(|opened| opened.at < at);
+        let mut now = at + before.map(Opened::rows).sum::<usize>();
+        if let Some(row) = row {
+            let below = self.opened.iter().find(|opened| opened.at == at);
+            now += below.map_or(0, |opened| (row + 1).min(opened.rows()));
+        }
+        base.set_offset(point(offset.x, offset.y - tall * (now as f32 - above)));
+    }
+
+    /// How many rows the list has.
+    fn count(&self) -> usize {
+        let commits = self
+            .read
+            .as_ref()
+            .map_or(0, |read| read.history.commits.len());
+        commits + self.opened.iter().map(Opened::rows).sum::<usize>()
+    }
+
+    /// What the row `ix` of the list is.
+    fn item(&self, ix: usize) -> Item {
+        let mut put_in = 0;
+        for (of, opened) in self.opened.iter().enumerate() {
+            let first = opened.at + 1 + put_in;
+            if ix < first {
+                break;
+            }
+            let rows = opened.rows();
+            if ix < first + rows {
+                return Item::Below(of, ix - first);
+            }
+            put_in += rows;
+        }
+        Item::Commit(ix - put_in)
+    }
+
+    /// Lists the files of the commit `id` below it, or folds them away.
+    fn toggle(&mut self, id: CommitId, cx: &mut Context<Self>) {
+        cx.notify();
+        if let Some(open) = self.opened.iter().position(|opened| opened.id == id) {
+            self.opened.remove(open);
+            return;
+        }
+        let (Some(place), Some(read)) = (self.place.clone(), &self.read) else {
+            return;
+        };
+        let Some(at) = read.history.commits.iter().position(|c| c.id == id) else {
+            return;
+        };
+        let mut reading = Running::default();
+        let given_up = reading.start();
+        let ix = self.opened.partition_point(|opened| opened.at < at);
+        self.opened.insert(
+            ix,
+            Opened {
+                id,
+                at,
+                files: None,
+                since: Instant::now(),
+                _reading: reading,
+            },
+        );
+        let fs = Arc::clone(&self.services.fs);
+        let (tx, rx) = flume::bounded(1);
+        let ended = Arc::clone(&given_up);
+        spawn_thread("history-files", move || {
+            let stale = || given_up.load(Ordering::Relaxed);
+            let _ = tx.send(history::changed_files(&*fs, &place, id, &stale));
+        });
+        cx.spawn(async move |this, cx| {
+            let Ok(files) = rx.recv_async().await else {
+                return;
+            };
+            let _ = this.update(cx, |this, cx| {
+                // Closed meanwhile, and maybe opened again.
+                if ended.load(Ordering::Relaxed) {
+                    return;
+                }
+                if files.is_err() {
+                    log::info!("the files of a commit can't be read");
+                }
+                this.keeping_place(|this| {
+                    if let Some(opened) = this.opened.iter_mut().find(|opened| opened.id == id) {
+                        opened.files = Some(files);
+                    }
+                });
+                cx.notify();
+            });
+        })
+        .detach();
+        cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(SLOW).await;
+            let _ = this.update(cx, |_, cx| cx.notify());
+        })
+        .detach();
+    }
+
+    fn items(&mut self, range: Range<usize>, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let Some(read) = &self.read else {
             return Vec::new();
         };
-        let count = read.history.commits.len();
-        if read.history.more && range.end + NEAR_END >= count && self.limit <= count {
+        let commits = read.history.commits.len();
+        if read.history.more && range.end + NEAR_END >= self.count() && self.limit <= commits {
             self.limit *= 2;
             self.stale = true;
             cx.notify();
         }
-        let shell = &self.services.shell;
         range
-            .filter_map(|ix| {
-                let (commit, row) = (read.history.commits.get(ix)?, read.rows.get(ix)?);
-                let refs = read.history.refs.get(&commit.id);
-                let refs = refs.map_or(&[][..], Vec::as_slice);
-                let words = {
-                    let (commit, shell) = (Arc::clone(commit), Arc::clone(shell));
-                    let refs: Rc<[Ref]> = refs.into();
-                    move || about(&commit, &refs, &shell.format_time(commit.time))
-                };
-                let spoken = words.clone();
-                Some(
-                    div()
-                        .id(("history-commit", ix))
-                        .debug_selector(move || format!("history-commit-{ix}"))
-                        .a11y_lazy(gpui::Role::ListItem, spoken)
-                        .w_full()
-                        .h(row_h())
-                        .pr(theme::s_8())
-                        .flex()
-                        .items_center()
-                        .gap(theme::s_6())
-                        .rounded(theme::r_4())
-                        .hover(|s| s.bg(theme::wash()))
-                        .child(beside(row.clone(), ix == 0))
-                        .child(told(commit))
-                        .children(names(refs, color_of(row.color)))
-                        .tooltip(move |window, cx| {
-                            crate::workspace::Tooltip::view(words(), window, cx)
-                        })
-                        .into_any_element(),
-                )
+            .filter_map(|ix| match self.item(ix) {
+                Item::Commit(at) => self.commit(at, cx),
+                Item::Below(of, row) => self.below(self.opened.get(of)?, row),
             })
             .collect()
+    }
+
+    /// The row of the commit at `at`.
+    fn commit(&self, at: usize, cx: &Context<Self>) -> Option<AnyElement> {
+        let read = self.read.as_ref()?;
+        let (commit, row) = (read.history.commits.get(at)?, read.rows.get(at)?);
+        let refs = read.history.refs.get(&commit.id);
+        let refs = refs.map_or(&[][..], Vec::as_slice);
+        let words = {
+            let (commit, shell) = (Arc::clone(commit), Arc::clone(&self.services.shell));
+            let refs: Rc<[Ref]> = refs.into();
+            move || about(&commit, &refs, &shell.format_time(commit.time))
+        };
+        let spoken = words.clone();
+        let id = commit.id;
+        let open = self.opened.iter().any(|opened| opened.at == at);
+        Some(
+            list_row(("history-commit", at))
+                .debug_selector(move || format!("history-commit-{at}"))
+                .a11y_lazy(gpui::Role::ListItem, spoken)
+                .a11y_open_close(open, cx.weak_entity(), move |this, _, cx| {
+                    this.toggle(id, cx);
+                })
+                .cursor_pointer()
+                .when(open, |d| d.bg(theme::wash()))
+                .child(beside(row.clone(), at == 0))
+                .child(told(&commit.summary, &commit.author))
+                .children(names(refs, color_of(row.color)))
+                // It would cover the files, right after the click that opened them.
+                .when(!open, |d| {
+                    d.tooltip(move |window, cx| crate::workspace::Tooltip::view(words(), window, cx))
+                })
+                .on_click(cx.listener(move |this, _, _, cx| this.toggle(id, cx)))
+                .into_any_element(),
+        )
+    }
+
+    /// The row `row` below the commit `opened`.
+    fn below(&self, opened: &Opened, row: usize) -> Option<AnyElement> {
+        let lines = self.read.as_ref()?.rows.get(opened.at)?;
+        let at = opened.at;
+        let line = list_row(SharedString::from(format!("history-file-{at}-{row}")))
+            .debug_selector(move || format!("history-file-{at}-{row}"))
+            .child(passing(lines));
+        let note = |text: String| {
+            div()
+                .min_w_0()
+                .truncate()
+                .text_size(theme::fs_12())
+                .text_color(theme::text_subtle())
+                .child(text)
+        };
+        let files = match &opened.files {
+            Some(Ok(files)) if files.is_empty() => {
+                return Some(
+                    line.child(note(t!("git_history.no_files").into()))
+                        .into_any_element(),
+                );
+            }
+            Some(Ok(files)) => files,
+            Some(Err(Unread)) => {
+                let text = t!("git_history.files_unreadable").into();
+                return Some(line.child(note(text)).into_any_element());
+            }
+            None if opened.since.elapsed() >= SLOW => {
+                return Some(
+                    line.child(note(t!("info.loading").into()))
+                        .into_any_element(),
+                );
+            }
+            None => return Some(line.into_any_element()),
+        };
+        let file = files.get(row)?;
+        let (folder, name) = file.path.rsplit_once('/').unwrap_or(("", &file.path));
+        let (letter, color) = mark(&file.change);
+        let words = {
+            let file = file.clone();
+            move || format!("{}\n{}", file.path, change_words(&file.change))
+        };
+        let spoken = words.clone();
+        Some(
+            line.a11y_lazy(gpui::Role::ListItem, spoken)
+                .child(
+                    div()
+                        .flex_none()
+                        .w(theme::scaled_px(12.))
+                        .text_center()
+                        .text_size(theme::fs_11())
+                        .font_weight(theme::FW_STRONG)
+                        .text_color(color)
+                        .child(letter),
+                )
+                .child(told(name, folder))
+                .tooltip(move |window, cx| crate::workspace::Tooltip::view(words(), window, cx))
+                .into_any_element(),
+        )
     }
 
     fn contents(&self, cx: &mut Context<Self>) -> AnyElement {
@@ -443,8 +671,8 @@ impl HistoryPane {
         }
         let list = uniform_list(
             "history-commits",
-            read.history.commits.len(),
-            cx.processor(|this, range, _, cx| this.commits(range, cx)),
+            self.count(),
+            cx.processor(|this, range, _, cx| this.items(range, cx)),
         )
         .track_scroll(&self.scroll)
         .size_full();
@@ -468,6 +696,26 @@ impl HistoryPane {
         let read = self.read.as_ref().filter(|_| self.placed)?;
         let commits = read.history.commits.iter();
         Some(commits.map(|commit| commit.summary.clone()).collect())
+    }
+
+    /// Tests: the files listed below the commit at `at`, with what was done to each; `None` when
+    /// it isn't open, or they aren't read.
+    #[cfg(test)]
+    pub(crate) fn files(&self, at: usize) -> Option<Vec<String>> {
+        let opened = self.opened.iter().find(|opened| opened.at == at)?;
+        let files = opened.files.as_ref()?.as_ref().ok()?;
+        let told = files.iter();
+        Some(
+            told.map(|file| format!("{} {}", mark(&file.change).0, file.path))
+                .collect(),
+        )
+    }
+
+    /// Tests: the files of the commit at `at` couldn't be read.
+    #[cfg(test)]
+    pub(crate) fn files_failed(&self, at: usize) -> bool {
+        let mut opened = self.opened.iter();
+        opened.any(|opened| opened.at == at && matches!(opened.files, Some(Err(Unread))))
     }
 
     /// Tests: the last read failed.
@@ -685,12 +933,47 @@ fn about(commit: &Commit, refs: &[Ref], time: &str) -> String {
     text
 }
 
-/// The commit's message and its author, on one line that ends in "…" where the room does.
-fn told(commit: &Commit) -> AnyElement {
-    let text = format!("{}  {}", commit.summary, commit.author);
+/// A row of the list.
+fn list_row(id: impl Into<gpui::ElementId>) -> gpui::Stateful<gpui::Div> {
+    div()
+        .id(id)
+        .w_full()
+        .h(row_h())
+        .pr(theme::s_8())
+        .flex()
+        .items_center()
+        .gap(theme::s_6())
+        .rounded(theme::r_4())
+        .hover(|s| s.bg(theme::wash()))
+}
+
+/// The letter Git has for `change`, and its color.
+fn mark(change: &Change) -> (&'static str, Rgba) {
+    match change {
+        Change::Added => ("A", theme::synced()),
+        Change::Modified => ("M", theme::diff_changed()),
+        Change::Deleted => ("D", theme::danger()),
+        Change::Renamed(_) => ("R", theme::tag(TagColor::Blue)),
+    }
+}
+
+fn change_words(change: &Change) -> String {
+    match change {
+        Change::Added => t!("git_history.added"),
+        Change::Modified => t!("git_history.modified"),
+        Change::Deleted => t!("git_history.deleted"),
+        Change::Renamed(from) => t!("git_history.renamed", from = from),
+    }
+    .into_owned()
+}
+
+/// `text` and, quieter, what goes with it: a commit's message and its author, or a file's name and
+/// its folder. On one line that ends in "…" where the room does.
+fn told(text: &str, with: &str) -> AnyElement {
+    let whole = format!("{text}  {with}");
     // A color given to a part is laid over the text's own: the quiet one, which shows through less
     // than whole, has to be that of the text.
-    let message = HighlightStyle {
+    let main = HighlightStyle {
         color: Some(theme::text().into()),
         ..HighlightStyle::default()
     };
@@ -700,7 +983,7 @@ fn told(commit: &Commit) -> AnyElement {
         .truncate()
         .text_size(theme::fs_12())
         .text_color(theme::text_subtle())
-        .child(StyledText::new(text).with_highlights([(0..commit.summary.len(), message)]))
+        .child(StyledText::new(whole).with_highlights([(0..text.len(), main)]))
         .into_any_element()
 }
 
@@ -742,24 +1025,55 @@ fn names(refs: &[Ref], line: TagColor) -> Vec<AnyElement> {
 
 /// The lines and the dot beside a commit; `first`: the latest one, which the branch is at.
 fn beside(row: Row, first: bool) -> AnyElement {
-    let columns = row.width.min(MAX_COLUMNS);
+    let columns = row.width;
+    lanes(columns, move |bounds, window| {
+        paint(&row, first, bounds, window);
+    })
+}
+
+/// The lines that run on past what is listed below the commit of `row`.
+fn passing(row: &Row) -> AnyElement {
+    let lines = row.below();
+    lanes(row.width, move |bounds, window| {
+        for line in &lines {
+            past(line, bounds, window);
+        }
+    })
+}
+
+/// Room for `columns` lines, which `paint` draws.
+fn lanes(columns: usize, paint: impl FnOnce(Bounds<Pixels>, &mut Window) + 'static) -> AnyElement {
     div()
         .flex_none()
         .h_full()
-        .w(column_w() * columns as f32 + theme::s_4())
+        .w(column_w() * columns.min(MAX_COLUMNS) as f32 + theme::s_4())
         .overflow_hidden()
         .child(
             canvas(
                 |_, _, _| {},
-                move |bounds, (), window, _| paint(&row, first, bounds, window),
+                move |bounds, (), window, _| paint(bounds, window),
             )
             .size_full(),
         )
         .into_any_element()
 }
 
+/// Where the line in `column` is, across a row at `bounds`.
+fn across(column: usize, bounds: Bounds<Pixels>) -> Pixels {
+    bounds.left() + column_w() * (column as f32 + 0.5)
+}
+
+/// Draws `line` when it runs past the row at `bounds`.
+fn past(line: &Line, bounds: Bounds<Pixels>, window: &mut Window) {
+    if let Course::Past(from, to) = line.course {
+        let from = point(across(from, bounds), bounds.top());
+        let to = point(across(to, bounds), bounds.bottom());
+        stroke(from, to, None, theme::tag(color_of(line.color)), window);
+    }
+}
+
 fn paint(row: &Row, first: bool, bounds: Bounds<Pixels>, window: &mut Window) {
-    let across = |column: usize| bounds.left() + column_w() * (column as f32 + 0.5);
+    let across = |column| across(column, bounds);
     let (top, bottom) = (bounds.top(), bounds.bottom());
     let at = point(across(row.column), bounds.center().y);
     let merge = row
@@ -775,10 +1089,7 @@ fn paint(row: &Row, first: bool, bounds: Bounds<Pixels>, window: &mut Window) {
     for line in &row.lines {
         let color = theme::tag(color_of(line.color));
         match line.course {
-            Course::Past(from, to) => {
-                let (from, to) = (point(across(from), top), point(across(to), bottom));
-                stroke(from, to, None, color, window);
-            }
+            Course::Past(..) => past(line, bounds, window),
             Course::Into(from) if from == row.column => {
                 stroke(
                     point(at.x, top),

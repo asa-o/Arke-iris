@@ -44,6 +44,27 @@ pub struct Row {
     pub width: usize,
 }
 
+impl Row {
+    /// The lines that leave the row at its bottom, straight on through a row put in below it.
+    pub fn below(&self) -> Vec<Line> {
+        let mut lines: Vec<Line> = Vec::new();
+        for line in &self.lines {
+            let (Course::Past(_, at) | Course::From(at)) = line.course else {
+                continue;
+            };
+            let course = Course::Past(at, at);
+            // A merge can meet a line that is on its way there already.
+            if lines.iter().all(|line| line.course != course) {
+                lines.push(Line {
+                    course,
+                    color: line.color,
+                });
+            }
+        }
+        lines
+    }
+}
+
 /// The rows of `commits`, each of which comes before its parents. A line to a parent that isn't
 /// among them runs on to the end.
 pub fn rows(commits: &[Arc<Commit>]) -> Vec<Row> {
