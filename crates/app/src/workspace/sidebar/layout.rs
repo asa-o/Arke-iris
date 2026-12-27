@@ -310,12 +310,17 @@ impl Sidebar {
                     if favorites_hidden && editing {
                         items.push(hidden_section_row(Item::Favorites));
                     }
-                    let offset = items.len();
-                    let (pins, start) = self.render_pins(current, rule, offset, cx);
-                    items.extend(pins);
-                    if let Some(start) = start {
-                        self.drop_in(SidebarSection::Favorites, &mut items, offset + start);
+                    if self.favorites_over.is_held() {
+                        self.push_held_favorites(current, rule, &mut items, cx);
+                    } else {
+                        let offset = items.len();
+                        let (pins, start) = self.render_pins(current, rule, offset, cx);
+                        items.extend(pins);
+                        if let Some(start) = start {
+                            self.drop_in(SidebarSection::Favorites, &mut items, offset + start);
+                        }
                     }
+                    self.note_favorite_rows(items.len());
                     pins_end = Some(items.len());
                 }
                 Item::RecycleBin => {
@@ -554,6 +559,7 @@ impl Sidebar {
         let Some(view) = self.props.view.clone() else {
             return div().id("sidebar");
         };
+        self.hold_favorites();
         self.snap_tile_rows();
         if let Some((row, part)) = self.keys.start_frame() {
             self.reveal_row(row, part);
@@ -580,14 +586,27 @@ impl Sidebar {
         // This PC or Network sets it again where it is drawn.
         self.here_row.set(None);
         let items = self.place_rows(&runs.above, false, current.as_deref(), &places, cx);
+        // The Favorites heading held above its list, which is that much shorter.
+        let held_above = self.held_heading();
+        let held_height = self.favorites_over.held_height();
+        let held_room = |held: bool| if held { held_height } else { px(0.) };
+        let above_held = held_room(held_above.is_some());
         // The tabs come first: the line is under them and sets their height, not the places'. It
         // sets the sections apart from them, so the first has no rule of its own (#2267).
         let lead = Self::tabs_lead(cx);
         self.keys.enter(Part::Below);
         let below_items = self.place_rows(&runs.below, !lead, current.as_deref(), &places, cx);
+        let held_below = self.held_heading();
+        let below_held = held_room(held_below.is_some());
         self.reveal_here();
         self.keys.enter(Part::Foot);
         let foot = self.render_foot(cx);
+        // Last, over everything else in the sidebar.
+        let foot: Vec<AnyElement> = foot
+            .into_iter()
+            .map(IntoElement::into_any_element)
+            .chain(self.render_favorites_over(cx))
+            .collect();
         self.keys.enter(Part::Above);
         // After the favorites are drawn: whether the current folder is one of them is known.
         let this_pc_open = {
@@ -625,9 +644,11 @@ impl Sidebar {
                 .when(!horizontal, gpui::Styled::flex_initial)
                 // The dragged height is an upper limit: shorter places leave the line right under
                 // them (#453), and it goes back down as they grow. Style only, one layout pass.
-                .when_some(split, gpui::Styled::max_h)
+                .when_some(split, |d, height| {
+                    d.max_h((height - above_held).max(px(0.)))
+                })
                 // At least two rows stay visible, so it's clear this part scrolls too.
-                .min_h(theme::h_row_side() * 2.),
+                .min_h(theme::h_row_side() * 2. - above_held),
         )
         .relative()
         .when(scrolled, |d| d.child(scroll_shadow()))
@@ -671,6 +692,8 @@ impl Sidebar {
             .a11y_announce(|| self.keys.said())
             .relative()
             .children(self.pin_out_watch(cx))
+            .children(self.favorites_area())
+            .capture_any_mouse_down(self.after_card_press())
             .flex()
             .flex_col()
             .flex_1()
@@ -689,6 +712,7 @@ impl Sidebar {
                     this.open_sidebar_menu(e.position, items, cx);
                 }),
             )
+            .children(held_above)
             .when(runs.above_drawn, |d| d.child(places_area));
         if horizontal {
             return sidebar.children(foot);
@@ -806,7 +830,7 @@ impl Sidebar {
         let sidebar = sidebar.when(lead, |d| d.child(self.render_places_split(cx)));
         // The sections moved below the tabs, right under them, scrolling on their own as the
         // places above do.
-        let sidebar = sidebar.child(
+        let sidebar = sidebar.children(held_below).child(
             scrolling(
                 div()
                     .id("sidebar-places-below")
@@ -820,7 +844,7 @@ impl Sidebar {
                     .flex_initial()
                     // Under tabs whose height was dragged, these give way first.
                     .when(lead && split.is_some(), |d| d.flex_shrink(TABS_GIVE_WAY))
-                    .min_h(theme::h_row_side() * 2.),
+                    .min_h(theme::h_row_side() * 2. - below_held),
             )
             .relative()
             .children(crate::explorer::places_edge_scroller(
@@ -854,7 +878,13 @@ impl Sidebar {
         if Self::tabs_lead(cx) {
             self.tabs_scroll.bounds().size.height
         } else {
-            self.places_scroll.bounds().size.height
+            // The heading held above them is theirs too.
+            let held = if self.tiles_below.get() {
+                px(0.)
+            } else {
+                self.favorites_over.held_height()
+            };
+            self.places_scroll.bounds().size.height + held
         }
     }
 

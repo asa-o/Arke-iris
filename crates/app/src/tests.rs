@@ -60,6 +60,7 @@ mod extract_queue;
 mod extract_undo;
 mod favorite_groups;
 mod favorites;
+mod favorites_over;
 mod finish_first;
 mod focus_back_by_size;
 mod folder_merge;

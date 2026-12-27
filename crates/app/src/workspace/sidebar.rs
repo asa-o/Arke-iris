@@ -49,6 +49,7 @@ use gpui::px;
 
 mod actions;
 mod favorites;
+mod favorites_over;
 mod foot;
 mod groups;
 mod layout;
@@ -542,6 +543,8 @@ pub(crate) struct Sidebar {
     /// The sections arranged below the tabs (`layout.rs`): their list and its scrollbar.
     pub(super) places_below_scroll: gpui::ScrollHandle,
     pub(super) places_below_bar: crate::scrollbar::ScrollbarDrag,
+    /// The Favorites heading held above its list, and the favorites open over the sidebar.
+    pub(super) favorites_over: favorites_over::FavoritesOver,
     /// Whether the favorites were drawn below the tabs last frame: the list their tiles scroll in.
     pub(super) tiles_below: std::cell::Cell<bool>,
     /// The vertical tab list's scrollbar (#323), and the tab last scrolled into view there (the
@@ -670,6 +673,7 @@ impl Sidebar {
             places_bar: crate::scrollbar::ScrollbarDrag::default(),
             places_below_scroll: ScrollHandle::new(),
             places_below_bar: crate::scrollbar::ScrollbarDrag::default(),
+            favorites_over: favorites_over::FavoritesOver::default(),
             tiles_below: std::cell::Cell::new(false),
             tabs_bar: crate::scrollbar::ScrollbarDrag::default(),
             tabs_revealed: std::cell::Cell::new(None),
@@ -732,9 +736,12 @@ impl Sidebar {
             .map(|r| r.input.clone())
     }
 
-    /// The list the favorites' tiles scroll in: the places above the tabs, or the ones below.
+    /// The list the favorites' tiles scroll in: the places above the tabs, or the ones below, or
+    /// the card over them.
     pub(super) fn tiles_scroll(&self) -> &ScrollHandle {
-        self.list_scroll(if self.tiles_below.get() {
+        self.list_scroll(if self.favorites_over.is_open() {
+            Part::Over
+        } else if self.tiles_below.get() {
             Part::Below
         } else {
             Part::Above
@@ -743,10 +750,10 @@ impl Sidebar {
 
     /// The list the places arranged in `part` scroll in: above the tabs, or below.
     pub(super) fn list_scroll(&self, part: Part) -> &ScrollHandle {
-        if part == Part::Below {
-            &self.places_below_scroll
-        } else {
-            &self.places_scroll
+        match part {
+            Part::Over => self.favorites_over.scroll(),
+            Part::Below => &self.places_below_scroll,
+            Part::Above | Part::Foot => &self.places_scroll,
         }
     }
 
@@ -767,8 +774,7 @@ impl Sidebar {
     /// frame) is in view.
     pub(super) fn reveal_row(&self, row: Bounds<Pixels>, part: Part) {
         let scroll = match part {
-            Part::Above => &self.places_scroll,
-            Part::Below => &self.places_below_scroll,
+            Part::Over | Part::Above | Part::Below => self.list_scroll(part),
             Part::Foot => {
                 self.reveal_in_foot(row);
                 return;
@@ -1351,6 +1357,10 @@ impl Render for Sidebar {
         }
         self.sections_flip.frame();
         let collapsed = theme::sidebar_collapsed();
+        // The full sidebar went, and the favorites open over it with it.
+        if collapsed && !self.peek.is_open() {
+            self.close_favorites_over(cx);
+        }
         // The column takes its new width at once (see `Workspace::slide_sidebar`): only the full
         // sidebar slides, so the panes are laid out once, at their new size.
         let column = div()

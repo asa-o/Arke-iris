@@ -140,7 +140,7 @@ pub(super) type RowMenu =
     Rc<dyn Fn(&Workspace, &mut Context<Workspace>) -> Vec<super::sidebar::SidebarRow>>;
 
 /// Where a row was drawn, set while painting.
-type DrawnAt = Rc<Cell<Option<Bounds<Pixels>>>>;
+pub(super) type DrawnAt = Rc<Cell<Option<Bounds<Pixels>>>>;
 
 /// What a sidebar row does, for the keyboard and screen readers.
 #[derive(Clone)]
@@ -173,6 +173,8 @@ pub(super) enum Movable {
 /// on its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) enum Part {
+    /// The favorites open over the sidebar, with their heading (`sidebar/favorites_over.rs`).
+    Over,
     /// The places above the tabs, and the tabs' heading.
     #[default]
     Above,
@@ -313,6 +315,15 @@ impl SidebarKeys {
         if let Some((row, ..)) = self.rows.borrow_mut().get_mut(key) {
             row.pin = Some(Movable::Favorite(path.to_path_buf(), slot));
         }
+    }
+
+    /// The row `key`, drawn this frame, counts as drawn where the cell returned says, not where it
+    /// is: the held Favorites heading (`sidebar/favorites_over.rs`). `None`: it isn't recorded.
+    pub(super) fn drawn_elsewhere(&self, key: &SharedString) -> Option<DrawnAt> {
+        let mut rows = self.rows.borrow_mut();
+        let (_, at, _) = rows.get_mut(key)?;
+        *at = DrawnAt::default();
+        Some(Rc::clone(at))
     }
 
     /// What screen readers are told after a favorite moved (#836), while the cursor stays on it.
@@ -1041,9 +1052,10 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if self
-            .sidebar
-            .update(cx, super::sidebar::Sidebar::unselect_shelf)
+        if self.leave_favorites_over(cx)
+            || self
+                .sidebar
+                .update(cx, super::sidebar::Sidebar::unselect_shelf)
         {
             return;
         }
