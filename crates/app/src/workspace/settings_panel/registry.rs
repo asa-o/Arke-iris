@@ -1165,6 +1165,17 @@ pub(super) static ROWS: &[Row] = &[
         &s.last_tab
     ))),
     Row::new(
+        (P::TabsWindows, G::Tabs, 50),
+        "auto-close-tabs",
+        "settings.auto_close_tabs",
+        tabs_sidebar::auto_close_tabs,
+    )
+    .words(&["archive", "inactive", "unused", "timer"])
+    .holds(plain!(auto_close_tabs, |s| label_of(
+        &tabs_sidebar::auto_close_options(),
+        &s.auto_close_tabs
+    ))),
+    Row::new(
         (P::TabsWindows, G::Windows, 10),
         "start",
         "settings.start",

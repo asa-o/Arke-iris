@@ -78,7 +78,9 @@ used. Feedback in [issues](https://github.com/Koimsurai/Arke/issues) is welcome.
   and a path typed in the Go to folder box; only that box's first row (nothing typed) asks for a
   second tab on the current folder.
   The menu of several selected folders opens each in a tab or a window of its own, up to 8.
-  Settings › Tabs and windows can have a double click close a tab (never a pinned one).
+  Settings › Tabs and windows can have a double click close a tab (never a pinned one), and can close
+  the tabs you haven't used for a while, from 6 hours to 30 days. The time runs from when a tab was
+  last used, also while Arke isn't open; a pinned tab and the one you are on stay.
   With the tabs on top, the pinned ones can be listed in the sidebar under the places instead
   (the same settings page, or a pinned tab's menu): a tab dropped on that list is pinned, and a
   pinned one dropped on the row of tabs is an ordinary tab again.

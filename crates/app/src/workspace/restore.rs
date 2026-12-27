@@ -22,12 +22,16 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        let mut session = session.clone();
+        super::auto_close::touch_shown(&mut session);
+        let session = &session;
         let ids = self.restore_tabs(session, true, window, cx);
         self.restore_pages(session, &ids, window, cx);
         self.restore_shown_workspace(session.workspace.as_ref(), &ids, None);
         self.active = session.active.min(self.tabs.len() - 1);
         self.restore_sides(session.split.as_ref(), &ids, cx);
         self.sort_tabs();
+        self.close_idle_tabs(cx);
         self.focus_active(window, cx);
         cx.notify();
     }
@@ -54,6 +58,7 @@ impl Workspace {
         // was left showing a search there. A page is the same over any folder, and a tab on a page
         // isn't one on the folder under it (#2604).
         let mut session = session.clone();
+        super::auto_close::touch_shown(&mut session);
         // The tab open now, when it stands for a tab of the session's workspace.
         let mut kept_in_workspace = None;
         // The session's tab it stands for.
@@ -105,6 +110,7 @@ impl Workspace {
             .iter()
             .position(|t| t.panes.iter().any(|p| p.view.entity_id() == kept))
             .unwrap_or(0);
+        self.close_idle_tabs(cx);
         self.focus_active(window, cx);
         cx.notify();
     }
@@ -166,6 +172,8 @@ impl Workspace {
             }
             if let Some(tab) = self.tabs.get_mut(tab_ix) {
                 tab.pinned = saved.pinned;
+                // Never in the future, which a clock set back would make of it.
+                tab.touched = saved.touched.map_or(tab.touched, |t| t.min(tab.touched));
                 tab.name = saved.name.clone().filter(|_| saved.pinned);
                 tab.pair.synced = saved.synced && tab.is_split();
                 tab.keep_searches(&saved.searches, cx);

@@ -18,7 +18,9 @@ use super::rows::{card, choice, choice_with, needs, sub_row, switch};
 use super::startup::{folder_row, unless_folder};
 use super::{Browse, Page, SettingsPanel};
 use crate::assets::Icon;
-use crate::settings::{HomePart, LastTabAction, NewTabAction, SidebarSection, TabLayout};
+use crate::settings::{
+    AutoCloseTabs, HomePart, LastTabAction, NewTabAction, SidebarSection, TabLayout,
+};
 
 /// Side or top.
 pub(super) fn tab_layout_options() -> [(TabLayout, Cow<'static, str>); 2] {
@@ -154,6 +156,35 @@ pub(super) fn last_tab(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEleme
             &last_tab_options(p.s.home_on()),
             p.s.last_tab,
             |st, v| st.last_tab = v,
+            p.ui,
+        ),
+    )
+}
+
+/// How long an unused tab stays, from never closing it to a month.
+pub(super) fn auto_close_options() -> [(AutoCloseTabs, Cow<'static, str>); 7] {
+    [
+        (AutoCloseTabs::Never, t!("settings.auto_close_never")),
+        (AutoCloseTabs::Hours6, t!("settings.auto_close_6h")),
+        (AutoCloseTabs::Hours12, t!("settings.auto_close_12h")),
+        (AutoCloseTabs::Day, t!("settings.auto_close_1d")),
+        (AutoCloseTabs::Days3, t!("settings.auto_close_3d")),
+        (AutoCloseTabs::Week, t!("settings.auto_close_7d")),
+        (AutoCloseTabs::Days30, t!("settings.auto_close_30d")),
+    ]
+}
+
+/// Tabs left alone for a while close on their own, as in Arc. Off at first.
+pub(super) fn auto_close_tabs(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    card(
+        Icon::Clock,
+        t!("settings.auto_close_tabs"),
+        Some(t!("settings.auto_close_tabs_desc")),
+        choice(
+            "auto-close-tabs",
+            &auto_close_options(),
+            p.s.auto_close_tabs,
+            |st, v| st.auto_close_tabs = v,
             p.ui,
         ),
     )

@@ -31,6 +31,7 @@ use crate::settings::{SettingsStore, TabLayout};
 use crate::theme::{self, UiFont as _};
 
 mod arrange;
+pub(crate) mod auto_close;
 mod dialogs;
 mod drag_watch;
 mod edit_layout;
@@ -253,6 +254,9 @@ struct Tab {
     name: Option<String>,
     /// Dual pane put together from two tabs (`panes::Merged`, #1300).
     merged: Option<panes::Merged>,
+    /// When it was last used, in seconds since 1970: it closes on its own when that is long ago
+    /// (`auto_close.rs`).
+    touched: u64,
 }
 
 impl Tab {
@@ -288,6 +292,7 @@ impl Tab {
             pinned: false,
             name: None,
             merged: None,
+            touched: auto_close::now(),
         }
     }
 }
@@ -549,6 +554,8 @@ pub(crate) struct Workspace {
     /// What this window last saved of its tabs and place (`save_session_if_changed`,
     /// `remember_bounds`).
     session: session_save::SessionSave,
+    /// Closing the tabs left alone for a while (`auto_close.rs` keeps it).
+    auto_close: auto_close::AutoClose,
     /// Look version this window last rendered ([`theme::look`]).
     look_seen: u32,
     /// How this window's start is timed; handed to the pane its first frame shows.
@@ -723,6 +730,7 @@ impl Workspace {
             this.sync_nav_buttons(cx);
             this.tree_rehide(cx);
             this.check_pinned_leaves(cx);
+            this.sync_auto_close(window, cx);
             cx.notify();
         });
         let redraw = crate::redraw::follow(
@@ -799,6 +807,7 @@ impl Workspace {
             _sidebar_events: sidebar_events,
             nav: nav::NavState::default(),
             session: session_save::SessionSave::new(bounds, cx),
+            auto_close: auto_close::AutoClose::default(),
             look_seen: theme::look(),
             start_clock: StartClock::for_window(started_at),
             status_said: status_read::StatusSaid::default(),
