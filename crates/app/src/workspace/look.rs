@@ -79,6 +79,8 @@ pub(crate) fn apply_theme(window: &mut Window, cx: &mut App) {
     theme::set_font(&look.font);
     theme::set_text_weight(look.font_weight);
     theme::set_text_size(look.text_size);
+    theme::set_history_font(&look.history_font);
+    theme::set_history_text_size(look.history_text_size);
     theme::set_scale(look.ui_scale);
     theme::set_sidebar_base(look.sidebar_width);
     theme::set_density(look.density);

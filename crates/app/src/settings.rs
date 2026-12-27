@@ -1375,6 +1375,10 @@ pub(crate) struct Settings {
     pub(crate) preview_info_hidden: bool,
     /// The preview pane shows the history of the branch in a Git working copy, not the preview.
     pub(crate) preview_history: bool,
+    /// The history's font name; empty means the interface's.
+    pub(crate) history_font: String,
+    /// The history's text size in percent; `None` follows the interface's.
+    pub(crate) history_text_size: Option<u32>,
     /// Size Quick Look's card was dragged to, app-wide (`None`: follows the window).
     pub(crate) look_width: Option<u16>,
     pub(crate) look_height: Option<u16>,
@@ -1636,6 +1640,8 @@ impl Default for Settings {
             preview_split: None,
             preview_info_hidden: false,
             preview_history: false,
+            history_font: String::new(),
+            history_text_size: None,
             look_width: None,
             look_height: None,
             video_volume: 100,

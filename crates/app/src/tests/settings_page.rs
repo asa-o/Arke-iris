@@ -1087,6 +1087,51 @@ fn the_font_can_be_heavier(cx: &mut TestAppContext) {
     assert_eq!(theme::fw_text(), gpui::FontWeight::NORMAL);
 }
 
+/// The Git history's font and text size are chosen under the interface's, which stay as they are.
+#[gpui::test]
+fn the_git_history_has_a_font_of_its_own(cx: &mut TestAppContext) {
+    use crate::theme;
+    let fs = FakeFs::new();
+    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
+    let (ws, cx) = setup_workspace(cx, fs, r"C:\o");
+    cx.dispatch_action(crate::workspace::OpenSettings);
+    cx.run_until_parked();
+    settings_category(cx, &t!("settings.appearance"));
+    let panel = ws
+        .read_with(cx, |ws, _| ws.settings_panel_for_test())
+        .expect("Settings is open");
+    panel.update(cx, |p, cx| {
+        p.set_fonts_for_test(&["Plain".to_owned()]);
+        cx.notify();
+    });
+    cx.run_until_parked();
+    let pick = |cx: &mut VisualTestContext, title: &str, key: &str| {
+        press_as(cx, "ComboBox", title);
+        cx.simulate_keystrokes(key);
+        cx.simulate_keystrokes("enter");
+        super::dialog_keys::release(cx, "enter");
+        cx.run_until_parked();
+    };
+    let before = settings(cx);
+    assert_eq!(theme::history_font(), None);
+    pick(cx, &t!("settings.history_font"), "down");
+    pick(cx, &t!("settings.history_text_size"), "down");
+    let now = settings(cx);
+    assert_eq!(now.history_font, "Plain");
+    assert_eq!(now.history_text_size, Some(theme::TEXT_SIZES[0]));
+    assert_eq!(theme::history_font().as_deref(), Some("Plain"));
+    assert_eq!((&now.font, now.text_size), (&before.font, before.text_size));
+    // Back to the interface's.
+    pick(cx, &t!("settings.history_font"), "up");
+    pick(cx, &t!("settings.history_text_size"), "up");
+    let now = settings(cx);
+    assert_eq!(
+        (now.history_font.as_str(), now.history_text_size),
+        ("", None)
+    );
+    assert_eq!(theme::history_font(), None);
+}
+
 /// Settings › About › Remove Arke: the confirmation opens over the page, "Keep my settings"
 /// toggles, and Esc closes it without removing anything.
 #[cfg(windows)]

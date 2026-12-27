@@ -278,26 +278,105 @@ pub fn text_size_pct() -> u32 {
     TEXT_PCT.load(Ordering::Relaxed)
 }
 
-/// How much larger than 100% the text is; 1 for smaller text, which needs no less room than now
-/// (the density is what packs rows closer).
-fn text_growth() -> f32 {
-    (text_size_pct() as f32 / 100.).max(1.)
+/// A text size in percent, for what is drawn with it: the interface's, or a part's own
+/// ([`history_text`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct TextSize(u32);
+
+impl TextSize {
+    /// How much larger than 100% the text is; 1 for smaller text, which needs no less room than
+    /// now (the density is what packs rows closer).
+    fn growth(self) -> f32 {
+        (self.0 as f32 / 100.).max(1.)
+    }
+
+    /// A font size: at the interface scale and this text size.
+    fn font_px(self, base: f32) -> Pixels {
+        scaled_px(base * self.0 as f32 / 100.)
+    }
+
+    /// [`fs_11`] at this text size.
+    pub fn fs_11(self) -> Pixels {
+        self.font_px(11.)
+    }
+
+    /// [`fs_12`] at this text size.
+    pub fn fs_12(self) -> Pixels {
+        self.font_px(12.)
+    }
+
+    /// [`height_for_text`] at this text size.
+    pub fn height_for(self, base: f32, lines: f32, size: f32) -> Pixels {
+        scaled_px((self.growth() - 1.).mul_add(lines * size * LH_TIGHT, base))
+    }
+
+    /// [`width_for_text`] at this text size.
+    pub fn width_for(self, base: f32) -> Pixels {
+        scaled_px(base * self.growth())
+    }
 }
 
-/// A font size: at the interface scale and the text size.
-fn font_px(base: f32) -> Pixels {
-    scaled_px(base * text_size_pct() as f32 / 100.)
+/// The interface's text size.
+fn interface_text() -> TextSize {
+    TextSize(text_size_pct())
 }
 
 /// A height at 100% for a box holding `lines` lines of text of `size`: with larger text it grows
 /// by what the lines do, so the space around them stays and nothing is cut off.
 pub fn height_for_text(base: f32, lines: f32, size: f32) -> Pixels {
-    scaled_px((text_growth() - 1.).mul_add(lines * size * LH_TIGHT, base))
+    interface_text().height_for(base, lines, size)
 }
 
 /// A width at 100% for text (a column, a label): it grows with the text.
 pub fn width_for_text(base: f32) -> Pixels {
-    scaled_px(base * text_growth())
+    interface_text().width_for(base)
+}
+
+// --- The Git history's text ---
+
+/// The Git history's own font (`None`: the interface's).
+static HISTORY_FONT: parking_lot::RwLock<Option<gpui::SharedString>> =
+    parking_lot::RwLock::new(None);
+
+/// The Git history's own text size, in percent; 0 follows the interface's.
+static HISTORY_TEXT_PCT: AtomicU32 = AtomicU32::new(0);
+
+/// The font chosen for the Git history (`None`: the interface's, which it inherits).
+pub fn history_font() -> Option<gpui::SharedString> {
+    HISTORY_FONT.read().clone()
+}
+
+/// Sets the Git history's font (empty string means the interface's). Returns whether it changed.
+pub fn set_history_font(name: &str) -> bool {
+    let wanted =
+        (!name.trim().is_empty()).then(|| gpui::SharedString::from(name.trim().to_owned()));
+    let mut font = HISTORY_FONT.write();
+    if *font == wanted {
+        return false;
+    }
+    *font = wanted;
+    drop(font);
+    LOOK.fetch_add(1, Ordering::Relaxed);
+    true
+}
+
+/// The text size of the Git history.
+pub fn history_text() -> TextSize {
+    match HISTORY_TEXT_PCT.load(Ordering::Relaxed) {
+        0 => interface_text(),
+        chosen => TextSize(chosen),
+    }
+}
+
+/// Sets the Git history's text size (percent; `None` follows the interface's). Returns whether
+/// it changed; every window repaints.
+pub fn set_history_text_size(chosen: Option<u32>) -> bool {
+    let pct = chosen.map_or(0, |pct| pct.clamp(TEXT_SIZES[0], TEXT_SIZE_MAX));
+    if HISTORY_TEXT_PCT.swap(pct, Ordering::Relaxed) == pct {
+        return false;
+    }
+    LOOK.fetch_add(1, Ordering::Relaxed);
+    true
 }
 
 macro_rules! font_size {
@@ -305,7 +384,7 @@ macro_rules! font_size {
         #[doc = concat!(stringify!($base), " px at 100%, at the current scale and text size.")]
         #[inline]
         pub fn $name() -> Pixels {
-            font_px($base)
+            interface_text().font_px($base)
         }
     };
 }
