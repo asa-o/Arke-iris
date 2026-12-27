@@ -216,14 +216,16 @@ impl Sidebar {
         offset: usize,
         cx: &mut Context<Self>,
     ) -> (Vec<AnyElement>, Option<usize>) {
-        let renaming = self.favorite_rename.is_some();
         let settings = &SettingsStore::global(cx).read(cx).settings;
         let pinned = settings.pinned.clone();
         let groups = self.group_blocks(settings);
         let ungrouped = groups.first().map_or(pinned.len(), |g| g.rows.start);
         // Collapsed, Favorites keeps only its heading: the tiles go with the list (#648). While a
         // favorite is renamed it is drawn open, so the box shows (Rename from Home, #795).
-        let collapsed = settings.is_collapsed(SidebarSection::Favorites) && !renaming;
+        // So it is on the card its held heading opens (`favorites_over.rs`).
+        let over = &self.favorites_over;
+        let shown = self.favorite_rename.is_some() || over.is_open();
+        let collapsed = settings.is_collapsed(SidebarSection::Favorites) && !shown;
         // Hidden (#323, #463): Favorites takes its tiles and its list with it; hiding Home only
         // removes the Home row. The Recycle Bin and the Shelf are sections of their own (#1026).
         let list_hidden = settings.is_hidden(SidebarSection::Favorites);
@@ -281,13 +283,14 @@ impl Sidebar {
             if rule {
                 out.push(section_rule(section_id(SidebarSection::Favorites).0));
             }
+            let closed = over.heading_at(offset + out.len(), collapsed);
             out.push(
-                self.section_header(SidebarSection::Favorites, collapsed, Vec::new(), cx)
+                self.section_header(SidebarSection::Favorites, closed, Vec::new(), cx)
                     // A folder or tab goes first in the list; with the list collapsed, or no
                     // folder pinned to show the spot above, the heading itself shows it (one
                     // mark, where it lands).
                     .when(
-                        (collapsed || ungrouped == 0)
+                        (closed || ungrouped == 0)
                             && self.pin_target.slot() == Some(PinSlot::List(0)),
                         |d| d.child(pindrop::insertion_mark(false, false)),
                     )

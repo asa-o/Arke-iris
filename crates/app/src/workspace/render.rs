@@ -284,6 +284,17 @@ impl Render for Workspace {
                 let view = this.active_view().clone();
                 view.update(cx, |e, cx| e.redo_file_op(a, window, cx));
             }))
+            // The favorites open over the sidebar close first, wherever the keyboard is.
+            .capture_action(cx.listener(|this, _: &crate::explorer::Escape, _, cx| {
+                if this.leave_favorites_over(cx) {
+                    cx.stop_propagation();
+                }
+            }))
+            .capture_key_down(cx.listener(|this, e: &gpui::KeyDownEvent, _, cx| {
+                if e.keystroke.key == "escape" && this.leave_favorites_over(cx) {
+                    cx.stop_propagation();
+                }
+            }))
             .capture_action(cx.listener(|this, _: &crate::explorer::GoBack, window, cx| {
                 if Self::across_tabs(cx) {
                     cx.stop_propagation();

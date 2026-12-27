@@ -134,8 +134,13 @@ impl Sidebar {
     }
 
     /// Collapses a section or expands it again (remembered). This PC expanded again catches up
-    /// with the current folder.
+    /// with the current folder. The Favorites heading held above its list opens them over the
+    /// sidebar instead (`favorites_over.rs`).
     pub(super) fn toggle_section(&mut self, section: SidebarSection, cx: &mut Context<Self>) {
+        if section == SidebarSection::Favorites && self.favorites_over.is_held() {
+            self.toggle_favorites_over(cx);
+            return;
+        }
         self.section_cue.0 = Some(section);
         self.section_cue.1.fire();
         SettingsStore::global(cx).update(cx, |s, cx| {

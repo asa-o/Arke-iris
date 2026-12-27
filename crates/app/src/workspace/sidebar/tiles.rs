@@ -137,7 +137,13 @@ impl Sidebar {
     /// ([`tile_snap`]) if the current folder's row stays in view. Scrolling to a row only ever
     /// moves as little as it needs, which often left the tiles under Home cut in half on start.
     pub(super) fn snap_tile_rows(&self) {
-        if !self.snap_tiles.replace(false) {
+        if !self.snap_tiles.replace(false) || self.favorites_over.is_open() {
+            return;
+        }
+        // The Favorites heading is only now held above them, or let go: once they are drawn there.
+        if self.favorites_over.just_turned() {
+            self.snap_tiles.set(true);
+            self.frame_wanted.set(true);
             return;
         }
         // The tiles and that row in different lists (one moved below the tabs): nothing to line up.

@@ -1184,6 +1184,11 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        // With Ctrl more may follow from the favorites open over the sidebar.
+        if !modifiers.control {
+            self.sidebar
+                .update(cx, super::sidebar::Sidebar::favorite_opened);
+        }
         if self.open_favorite_file(&path, cx) {
             return;
         }
