@@ -1088,10 +1088,12 @@ fn a_row_picked_up_under_tiles_scrolled_away_stays_put(cx: &mut TestAppContext) 
     let grid = bounds(cx, "pin-tiles");
     let places = bounds(cx, "sidebar-places-frame");
     let over = places.center();
-    // The Favorites heading is above the tiles (#648): past it as well.
+    // The Favorites heading is above the tiles (#648) and stays there, held over the list.
+    let heading = bounds(cx, "pin-list-label").size.height;
+    let down = grid.bottom() - places.top() - heading + px(12.);
     cx.simulate_event(ScrollEvent {
         position: over,
-        delta: ScrollDelta::Pixels(point(px(0.), -(grid.bottom() - places.top() + px(12.)))),
+        delta: ScrollDelta::Pixels(point(px(0.), -down)),
         ..ScrollEvent::default()
     });
     cx.run_until_parked();
