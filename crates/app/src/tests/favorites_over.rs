@@ -192,8 +192,13 @@ fn the_held_heading_opens_the_favorites_over_the_places(cx: &mut TestAppContext)
     let at = offset(&ws, cx);
     let max = overflow(&ws, cx);
     let network = bounds(cx, "sidebar s20 (nas)").top();
+    let items = |ws: &Entity<Workspace>, cx: &mut VisualTestContext| {
+        ws.update(cx, |ws, cx| ws.sidebar().read(cx).places_items())
+    };
+    let count = items(&ws, cx);
 
     click_on(cx, HEADING);
+    assert_eq!(items(&ws, cx), count, "the rows keep their places in it");
     let card = bounds(cx, CARD);
     let heading = bounds(cx, HEADING);
     assert!(card.top() >= heading.bottom(), "{card:?} / {heading:?}");

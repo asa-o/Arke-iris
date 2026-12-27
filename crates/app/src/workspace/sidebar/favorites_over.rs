@@ -44,6 +44,8 @@ pub(in crate::workspace) struct FavoritesOver {
     turned: Cell<bool>,
     /// The favorites are open over the sidebar.
     open: Cell<bool>,
+    /// They were, as of the frame drawn last.
+    drawn_open: Cell<bool>,
     /// Meanwhile, how tall they are in the list; `None`: they take no room there (collapsed).
     room: Cell<Option<Pixels>>,
     /// The held heading and the favorites for the card, from where the sections are drawn to where
@@ -152,6 +154,11 @@ impl Sidebar {
         if let (true, Some(top)) = (over.is_open(), top) {
             self.follow_card_height(list, top);
         }
+        // Rows are dimmed at the list's edges by where they were last (`scrolling_over`): should
+        // the favorites' have changed meanwhile, that is put right by drawing once more.
+        if over.drawn_open.replace(over.is_open()) != over.is_open() {
+            self.frame_wanted.set(true);
+        }
     }
 
     /// The list of the places the favorites are arranged in, whether or not the card shows them.
@@ -232,7 +239,13 @@ impl Sidebar {
         over.note_heading(Some(items.len()));
         items.push(div().flex_none().into_any_element());
         if let Some(room) = over.room.get() {
-            items.push(div().flex_none().h(room).into_any_element());
+            // As many items as before, the others empty: the rows after them keep their places in
+            // the list.
+            let gap = theme::s_2();
+            let others = (over.rows.get().saturating_sub(1)).min((room / gap) as usize);
+            let tall = room - gap * others as f32;
+            items.push(div().flex_none().h(tall).into_any_element());
+            items.extend((0..others).map(|_| div().flex_none().into_any_element()));
         }
     }
 
@@ -391,6 +404,12 @@ impl Sidebar {
             cx.notify();
         }
         closed
+    }
+
+    /// How many items the places' list has.
+    #[cfg(test)]
+    pub(crate) fn places_items(&self) -> usize {
+        self.places_scroll.children_count()
     }
 
     /// A favorite was opened: the card has done its work.
