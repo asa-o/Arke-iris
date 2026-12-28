@@ -290,6 +290,62 @@ fn a_groups_icon_and_color_are_changed_from_its_menu(cx: &mut TestAppContext) {
     assert_eq!(look(cx, 0), green);
 }
 
+/// A picture of the group's own leaves the colors to pick from: its frame has the color.
+#[gpui::test]
+fn a_group_with_a_picture_has_a_color_too(cx: &mut TestAppContext) {
+    let (_ws, cx) = window(cx);
+    let picture: WorkspaceIcon = serde_json::from_str(r#"{"picture":"AAAA"}"#).unwrap();
+    let given = picture.clone();
+    change(cx, move |st| {
+        grouped(st);
+        st.set_group_look("Work", (Some(given.clone()), FavoriteGroup::NO_COLOR));
+    });
+    refresh(cx);
+    side_menus::right_click(cx, "fav-group-title-0");
+    pick(cx, &t!("sidebar.group_look"));
+    press(cx, "tag-color-5");
+    press(cx, "workspace-card-done");
+    assert_eq!(look(cx, 0), (Some(picture), TagColor::Blue));
+}
+
+/// The card over the sidebar's scrollbar keeps the presses on it: the list under it stays.
+#[gpui::test]
+fn the_card_keeps_presses_from_the_scrollbar_under_it(cx: &mut TestAppContext) {
+    let (ws, cx) = window(cx);
+    change(cx, |st| {
+        grouped(st);
+        st.pinned.extend((0..30).map(|i| p(&format!("z{i:02}"))));
+        let more = st.pinned.split_off(5);
+        st.favorite_groups[1].items.extend(more.clone());
+        st.pinned.extend(more);
+    });
+    refresh(cx);
+    let offset =
+        |cx: &mut VisualTestContext| ws.update(cx, |ws, cx| ws.sidebar().read(cx).places_offset());
+    side_menus::right_click(cx, "fav-group-title-0");
+    pick(cx, &t!("sidebar.group_look"));
+    let (card, frame) = (
+        bounds(cx, "workspace-card"),
+        bounds(cx, "sidebar-places-frame"),
+    );
+    let x = frame.right() + px(2.);
+    assert!(card.left() < x && x < card.right(), "the card is over it");
+    for y in [card.top() + px(4.), card.bottom() - px(4.)] {
+        let at = point(x, y);
+        cx.simulate_mouse_down(at, MouseButton::Left, Modifiers::none());
+        over(cx, point(x, frame.bottom()));
+        cx.simulate_mouse_up(at, MouseButton::Left, Modifiers::none());
+        refresh(cx);
+        assert_eq!(offset(cx), px(0.), "at {at:?}");
+        assert!(drawn(cx, "workspace-card"));
+    }
+    // Without the card the same press scrolls.
+    cx.simulate_keystrokes("escape");
+    refresh(cx);
+    click(cx, point(x, card.bottom() - px(4.)));
+    assert!(offset(cx) < px(0.));
+}
+
 /// Clicks what is drawn as `selector`.
 fn press(cx: &mut VisualTestContext, selector: &str) {
     let at = bounds(cx, selector).center();

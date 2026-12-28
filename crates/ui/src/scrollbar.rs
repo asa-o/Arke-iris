@@ -26,8 +26,8 @@ use arke_core::tags::TagColor;
 use gpui::{
     Along as _, Axis, Bounds, CursorStyle, DispatchPhase, Div, Hitbox, HitboxBehavior, Hsla,
     InteractiveElement as _, IntoElement, MouseButton, MouseDownEvent, MouseMoveEvent,
-    MouseUpEvent, ParentElement as _, Pixels, ScrollEvent, ScrollHandle, Stateful, Styled, canvas,
-    div, point, px,
+    MouseUpEvent, ParentElement as _, Pixels, Point, ScrollEvent, ScrollHandle, Stateful, Styled,
+    Window, canvas, div, point, px,
 };
 
 use crate::theme;
@@ -327,6 +327,13 @@ fn widened(bounds: Bounds<Pixels>, reach: Pixels) -> Bounds<Pixels> {
     )
 }
 
+/// Whether the pointer, at `at`, is on the bar of `track` that `hitbox` takes it for, with nothing
+/// over it: a card or a dialog above the list keeps its presses. Past the track (`reach_edge`) the
+/// list's own clipping can cut the hitbox off, and nothing is over it there.
+fn on_bar(at: Point<Pixels>, track: Bounds<Pixels>, hitbox: &Hitbox, window: &Window) -> bool {
+    hitbox.bounds.contains(&at) && (hitbox.is_hovered(window) || !track.contains(&at))
+}
+
 fn bar(handle: ScrollHandle, drag: ScrollbarDrag, axis: Axis) -> gpui::Canvas<Hitbox> {
     canvas(
         // Where the pointer takes the bar: the track, and maximized up to the screen's edge.
@@ -344,11 +351,10 @@ fn bar(handle: ScrollHandle, drag: ScrollbarDrag, axis: Axis) -> gpui::Canvas<Hi
                 drag.drag.set(None);
                 return;
             };
-            let hot = hitbox.bounds;
-            let reach = hot.size.width - track.size.width;
+            let reach = hitbox.bounds.size.width - track.size.width;
             let mouse = window.mouse_position();
             let dragging = drag.drag.get().is_some();
-            let active = dragging || hot.contains(&mouse);
+            let active = dragging || on_bar(mouse, track, &hitbox, window);
             // The bar is over what it scrolls, whose cursor (a text's I-beam) isn't for it; a
             // drag of the thumb keeps the arrow wherever the pointer goes.
             window.set_cursor_style(CursorStyle::Arrow, &hitbox);
@@ -373,11 +379,11 @@ fn bar(handle: ScrollHandle, drag: ScrollbarDrag, axis: Axis) -> gpui::Canvas<Hi
             window.paint_quad(gpui::fill(thumb_bounds, color).corner_radii(width / 2.));
 
             // Press on the thumb starts a drag; on the track pages toward the cursor.
-            let (h, d) = (handle.clone(), Rc::clone(&drag));
+            let (h, d, hit) = (handle.clone(), Rc::clone(&drag), hitbox.clone());
             window.on_mouse_event(move |e: &MouseDownEvent, phase, window, cx| {
                 if phase != DispatchPhase::Bubble
                     || e.button != MouseButton::Left
-                    || !hot.contains(&e.position)
+                    || !on_bar(e.position, track, &hit, window)
                 {
                     return;
                 }
@@ -413,7 +419,9 @@ fn bar(handle: ScrollHandle, drag: ScrollbarDrag, axis: Axis) -> gpui::Canvas<Hi
                     }
                     Some(_) => d.drag.set(None),
                     // Darken the thumb while hovering the track.
-                    None if hot.contains(&e.position) != active => window.refresh(),
+                    None if on_bar(e.position, track, &hitbox, window) != active => {
+                        window.refresh();
+                    }
                     None => {}
                 }
             });
