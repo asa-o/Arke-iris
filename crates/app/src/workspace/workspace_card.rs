@@ -17,8 +17,8 @@ use std::rc::Rc;
 use arke_core::tags::TagColor;
 use gpui::{
     AnyElement, App, Bounds, ClickEvent, Context, Entity, EventEmitter, FocusHandle, Focusable,
-    KeyBinding, KeyDownEvent, MouseDownEvent, Pixels, SharedString, Subscription, Window, actions,
-    div, point, prelude::*, svg,
+    KeyBinding, KeyDownEvent, MouseButton, MouseDownEvent, Pixels, SharedString, Subscription,
+    Window, actions, div, point, prelude::*, svg,
 };
 use rust_i18n::t;
 
@@ -454,7 +454,8 @@ impl WorkspaceCard {
             .into_any_element()
     }
 
-    /// The colors. A picture has its own: they are faint then, and can't be picked.
+    /// The colors. A workspace's picture has its own: they are faint then, and can't be picked. A
+    /// group's frame has the color whatever its icon is.
     fn render_colors(&self, window: &Window, cx: &Context<Self>) -> AnyElement {
         let this = cx.entity().downgrade();
         let pick: OnPick = Rc::new(move |pick, _, cx| {
@@ -466,7 +467,8 @@ impl WorkspaceCard {
                 cx.notify();
             });
         });
-        let picture = matches!(self.look.0, Some(WorkspaceIcon::Picture(_)));
+        let picture =
+            !self.what.is_group() && matches!(self.look.0, Some(WorkspaceIcon::Picture(_)));
         let row = color_row(
             self.look.1,
             self.hues && !picture,
@@ -695,6 +697,8 @@ impl Render for WorkspaceCard {
             }))
             .on_action(cx.listener(|this, _: &CardClose, _, cx| this.close(cx)))
             .occlude()
+            // Nor does a press between its controls reach what is under it.
+            .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             .on_mouse_down_out(cx.listener(|this, e: &MouseDownEvent, _, cx| {
                 // On what opened it the click closes it.
                 if !this.opener.is_some_and(|b| b.contains(&e.position)) {
