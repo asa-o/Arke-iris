@@ -197,8 +197,8 @@ fn a_card_that_comes_back_on_home_joins_no_group(cx: &mut TestAppContext) {
         st.pinned = vec![p("a"), p("b")];
         st.favorite_groups = vec![crate::settings::FavoriteGroup {
             name: "Work".to_owned(),
-            collapsed: false,
             items: vec![p("b")],
+            ..Default::default()
         }];
     });
     open_home(cx, false);

@@ -16,6 +16,7 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
 
+use arke_core::tags::TagColor;
 use gpui::{
     AnyElement, App, ClickEvent, Context, DragMoveEvent, Entity, MouseButton, MouseDownEvent,
     Pixels, Point, SharedString, Window, div, prelude::*, px,
@@ -28,12 +29,14 @@ use super::{DraggedPin, Sidebar, SidebarAction, SidebarEvent, SidebarRow, row};
 use crate::a11y::{A11yExt as _, item_label};
 use crate::explorer::TakesDrops as _;
 use crate::key_reorder::{KeyMove, position_text, target};
-use crate::settings::{PinSlot, Settings, SettingsStore};
+use crate::settings::{FavoriteGroup, PinSlot, Settings, SettingsStore};
 use crate::theme::{self, UiFont as _};
 use crate::workspace::pindrop::PinDrops as _;
 use crate::workspace::sidebar_keys::{Movable, NavRow};
 use crate::workspace::tabdrag::{PinSnapshot, PlaceRow, crosses};
+use crate::workspace::workspace_card::Look;
 use crate::workspace::{DraggedTab, Workspace};
+use crate::workspace_icon;
 
 /// A group as the list draws it.
 pub(super) struct GroupBlock {
@@ -42,6 +45,8 @@ pub(super) struct GroupBlock {
     pub(super) folded: bool,
     /// Its favorites, among all in the list.
     pub(super) rows: Range<usize>,
+    /// The color it was given: its frame's.
+    color: Option<TagColor>,
 }
 
 /// A group being dragged by its title.
@@ -51,8 +56,21 @@ struct DraggedGroup(SharedString);
 /// What follows the pointer while a group is dragged: its title, where it was taken from.
 struct GroupPreview(SharedString);
 
+/// The icon of the group called `name`, if it was given one.
+fn group_icon(name: &str, cx: &mut App) -> Option<AnyElement> {
+    let settings = &SettingsStore::global(cx).read(cx).settings;
+    let group = settings.favorite_groups.get(settings.group_named(name)?)?;
+    let icon = group.icon.as_ref()?;
+    Some(workspace_icon::draw(
+        &group.name,
+        Some(icon),
+        group.color(),
+        theme::icon(),
+    ))
+}
+
 impl Render for GroupPreview {
-    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         div().flex().child(
             div()
                 .debug_selector(|| "fav-group-lifted".to_owned())
@@ -61,6 +79,7 @@ impl Render for GroupPreview {
                 .px(theme::s_12())
                 .flex()
                 .items_center()
+                .gap(theme::s_6())
                 .rounded(theme::r_8())
                 .bg(theme::overlay())
                 .shadow(theme::elev_float())
@@ -68,6 +87,7 @@ impl Render for GroupPreview {
                 .text_size(theme::fs_14())
                 .font_weight(theme::FW_STRONG)
                 .text_color(theme::text())
+                .children(group_icon(&self.0, cx))
                 .child(div().min_w_0().truncate().child(self.0.clone())),
         )
     }
@@ -89,6 +109,10 @@ fn group_menu(name: &str) -> Vec<SidebarRow> {
         row(
             t!("menu.rename"),
             SidebarAction::RenameGroup(name.to_owned()),
+        ),
+        row(
+            t!("sidebar.group_look"),
+            SidebarAction::GroupLook(name.to_owned()),
         ),
         row(
             t!("sidebar.delete_group"),
@@ -131,6 +155,7 @@ impl Sidebar {
                     name: group.name.clone().into(),
                     folded: group.collapsed && !self.renames_one_of(&group.items),
                     rows,
+                    color: Some(group.color()).filter(|color| *color != FavoriteGroup::NO_COLOR),
                 }
             })
             .collect()
@@ -150,8 +175,14 @@ impl Sidebar {
             .into_iter()
             .enumerate()
             .map(|(ix, block)| {
-                // A new group may be below the list's end: its box is brought into view.
-                if self.group_rename_starts(&block.name) {
+                // A new group may be below the list's end, as may one whose box to rename it in
+                // opens: it is brought into view.
+                let made = &self.new_group;
+                let new = made.borrow().as_deref() == Some(&*block.name);
+                if new {
+                    made.take();
+                }
+                if self.group_rename_starts(&block.name) || new {
                     self.tiles_scroll().scroll_to_item(at + ix);
                 }
                 let key = PlaceRow::Group(block.name.to_string());
@@ -240,6 +271,9 @@ impl Sidebar {
                 if lit || gap {
                     d.border_color(theme::signal_line())
                         .bg(theme::signal_wash())
+                } else if let Some(color) = block.color.map(theme::tag) {
+                    d.border_color(gpui::Rgba { a: 0.5, ..color })
+                        .bg(gpui::Rgba { a: 0.1, ..color })
                 } else {
                     d.border_color(theme::line()).bg(theme::tray())
                 }
@@ -300,10 +334,15 @@ impl Sidebar {
     }
 
     /// The tooltip of a group's title that is cut off: all of it, as on the rows.
-    fn title_tip(&self, name: &str, folded: bool, cx: &App) -> Option<SharedString> {
+    fn title_tip(&self, name: &str, folded: bool, icon: bool, cx: &App) -> Option<SharedString> {
         let count = if folded { theme::s_20() } else { Pixels::ZERO };
+        let icon = if icon {
+            theme::icon() + theme::s_4()
+        } else {
+            Pixels::ZERO
+        };
         let chrome = theme::s_8() * 2. + theme::s_4() * 2. + theme::icon_sm() + count;
-        let room = self.places_width() - frame_inset() * 2. - chrome;
+        let room = self.places_width() - frame_inset() * 2. - chrome - icon;
         cut_off(name, theme::FW_STRONG, room, cx)
     }
 
@@ -311,8 +350,9 @@ impl Sidebar {
     fn group_title(&self, ix: usize, block: &GroupBlock, cx: &mut Context<Self>) -> AnyElement {
         let (name, folded, count) = (&block.name, block.folded, block.rows.len());
         let renaming = self.group_rename_box(name);
+        let icon = group_icon(name, cx);
         let cut_tip = if renaming.is_none() {
-            self.title_tip(name, folded, cx)
+            self.title_tip(name, folded, icon.is_some(), cx)
         } else {
             None
         };
@@ -341,6 +381,14 @@ impl Sidebar {
             .rounded(theme::r_8())
             .cursor_pointer()
             .text_size(theme::fs_14())
+            .when_some(icon, |d, icon| {
+                d.child(
+                    div()
+                        .debug_selector(move || format!("fav-group-icon-{ix}"))
+                        .flex_none()
+                        .child(icon),
+                )
+            })
             .child(match renaming {
                 Some(input) => crate::place_names::rename_box(input),
                 None => div()
@@ -569,37 +617,95 @@ impl Workspace {
         self.moved_by_key(said, cx);
     }
 
-    /// "New group…" in a favorite's menu: a group with the favorite at `path` in it, whose title is
-    /// at once the box to name it in. Left as it is, it keeps the name it was made with.
-    pub(super) fn new_favorite_group(
-        &mut self,
+    /// The card of "New group…" in a favorite's menu is done: a group called `name` that looks like
+    /// `look`, with the favorite at `path` in it.
+    pub(in crate::workspace) fn make_favorite_group(
+        &self,
         path: &Path,
-        window: &mut Window,
+        name: &str,
+        look: Look,
         cx: &mut Context<Self>,
     ) {
         let places = Arc::clone(&self.active_view().read(cx).places);
-        let mut name = String::new();
+        let mut made = String::new();
         SettingsStore::global(cx).update(cx, |s, cx| {
             s.update(
-                |st| name = st.add_favorite_group(&t!("sidebar.new_group_name"), path, &places),
+                |st| {
+                    made = st.add_favorite_group(name, path, &places);
+                    st.set_group_look(&made, look);
+                },
                 cx,
             );
         });
-        self.start_group_rename(&name, window, cx);
+        // It may be below the list's end.
+        self.sidebar.read(cx).new_group.replace(Some(made));
+        crate::workspace::flash_pin(path.to_path_buf());
+        cx.notify();
+    }
+
+    /// The card of the group `from` is done: it is called `to` and looks like `look` from now on.
+    pub(in crate::workspace) fn change_favorite_group(
+        &self,
+        from: &str,
+        to: &str,
+        look: Look,
+        cx: &mut Context<Self>,
+    ) {
+        if let Some(name) = self.rename_group(from, to, cx) {
+            self.set_group_look(&name, look, cx);
+        }
+    }
+
+    /// The group called `name` has this icon (`None`: none) and this color from now on, with Undo
+    /// on the notice.
+    pub(in crate::workspace) fn set_group_look(
+        &self,
+        name: &str,
+        look: Look,
+        cx: &mut Context<Self>,
+    ) {
+        let give = |name: &str, look: Look, cx: &mut App| {
+            SettingsStore::global(cx).update(cx, |s, cx| {
+                s.update(|st| st.set_group_look(name, look), cx);
+            });
+        };
+        let before = {
+            let settings = &SettingsStore::global(cx).read(cx).settings;
+            let group = settings.group_named(name);
+            group.map(|ix| {
+                let group = &settings.favorite_groups[ix];
+                (group.icon.clone(), group.color())
+            })
+        };
+        let Some(before) = before.filter(|before| *before != look) else {
+            return;
+        };
+        give(name, look, cx);
+        let text = t!("workspaces.icon_changed", name = name).into_owned();
+        let name = name.to_owned();
+        self.offer_undo(text, cx, move |cx| give(&name, before.clone(), cx));
+        cx.notify();
     }
 
     /// Gives the group called `name` the name `typed`; the keyboard's cursor stays on its title.
-    pub(super) fn rename_group(&self, name: &str, typed: &str, cx: &mut Context<Self>) {
+    /// Returns the name it has now, if there is such a group.
+    pub(super) fn rename_group(
+        &self,
+        name: &str,
+        typed: &str,
+        cx: &mut Context<Self>,
+    ) -> Option<String> {
         let mut now = None;
         SettingsStore::global(cx).update(cx, |s, cx| {
             s.update(|st| now = st.rename_favorite_group(name, typed), cx);
         });
         let mut cursor = self.sidebar.read(cx).keys.cursor.borrow_mut();
-        if let Some(now) = now
+        if let Some(now) = &now
             && *cursor == Some(group_key(name))
         {
-            *cursor = Some(group_key(&now));
+            *cursor = Some(group_key(now));
         }
+        now
     }
 
     /// Moves the favorite at `path` into the group called `group`, or out of the one it is in.

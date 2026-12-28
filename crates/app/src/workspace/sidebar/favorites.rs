@@ -934,7 +934,9 @@ impl Workspace {
                     s.update(|st| st.rename_favorite(path, &typed, default), cx);
                 });
             }
-            Renamed::Group(name) => self.rename_group(name, &typed, cx),
+            Renamed::Group(name) => {
+                self.rename_group(name, &typed, cx);
+            }
         }
         self.focus_back(rename.back.as_ref(), window, cx);
         cx.notify();

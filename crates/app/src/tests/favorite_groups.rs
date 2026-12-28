@@ -5,6 +5,7 @@
 //! GPUI tests for the groups of favorites in the sidebar (`workspace/sidebar/groups.rs`, #1272,
 //! #1026): made and changed from the menus, by dragging and with the keyboard.
 
+use arke_core::tags::TagColor;
 use gpui::{Bounds, Modifiers, MouseButton, Pixels, Point, point, px};
 
 use super::favorites::{
@@ -14,6 +15,7 @@ use super::favorites::{
 use super::*;
 use crate::a11y::item_label;
 use crate::settings::{FavoriteGroup, Settings};
+use crate::workspace_icon::WorkspaceIcon;
 
 fn paths(names: &str) -> Vec<PathBuf> {
     names.split_whitespace().map(p).collect()
@@ -122,7 +124,7 @@ fn without_groups_the_list_is_as_it_was(cx: &mut TestAppContext) {
     assert_eq!(rows(cx), before);
 }
 
-/// "Move to group ›" makes a group, named in its title at once, and moves a favorite between the
+/// "Move to group ›" makes a group, named on a card, and moves a favorite between the
 /// groups and out of them, a tile too.
 #[gpui::test]
 fn the_menu_makes_groups_and_moves_favorites(cx: &mut TestAppContext) {
@@ -135,14 +137,13 @@ fn the_menu_makes_groups_and_moves_favorites(cx: &mut TestAppContext) {
     let (new, none) = (t!("sidebar.new_group"), t!("sidebar.no_group"));
     assert_eq!(move_menu(cx, "pin-row-1"), [&*new]);
     pick(cx, &new);
-    let default = t!("sidebar.new_group_name");
-    assert_eq!(groups(cx), [format!("{default}: b")]);
-    assert_eq!(current(cx).pinned, paths("a c b"));
-    // The title is the box, all of the name selected.
+    assert_eq!(groups(cx), Vec::<String>::new(), "not before it is named");
+    // The keyboard is on the name, all of it selected.
     cx.simulate_input("Work");
     cx.simulate_keystrokes("enter");
     refresh(cx);
     assert_eq!(groups(cx), ["Work: b"]);
+    assert_eq!(current(cx).pinned, paths("a c b"));
 
     assert_eq!(move_menu(cx, "tile-slot-0"), ["Work", &*new]);
     pick(cx, "Work");
@@ -159,7 +160,7 @@ fn the_menu_makes_groups_and_moves_favorites(cx: &mut TestAppContext) {
     assert_eq!(current(cx).pinned, paths("a c b d"));
 }
 
-/// The box a new group is named in keeps the default name when nothing is typed or Esc closes it,
+/// A new group is offered a name no other has, isn't made without one or when Esc closes its card,
 /// and a name that is taken gets a number.
 #[gpui::test]
 fn a_group_always_has_a_name_of_its_own(cx: &mut TestAppContext) {
@@ -175,12 +176,17 @@ fn a_group_always_has_a_name_of_its_own(cx: &mut TestAppContext) {
     pick(cx, &new);
     cx.simulate_keystrokes("backspace enter");
     refresh(cx);
-    assert_eq!(groups(cx), [format!("{default}: a")]);
-    move_menu(cx, "pin-row-0");
-    pick(cx, &new);
+    assert!(drawn(cx, "workspace-card"), "not without a name");
     cx.simulate_input("x");
     cx.simulate_keystrokes("escape");
     refresh(cx);
+    assert_eq!(groups(cx), Vec::<String>::new());
+    for _ in 0..2 {
+        move_menu(cx, "pin-row-0");
+        pick(cx, &new);
+        cx.simulate_keystrokes("enter");
+        refresh(cx);
+    }
     assert_eq!(
         groups(cx),
         [format!("{default}: a"), format!("{default} 2: b")]
@@ -193,6 +199,101 @@ fn a_group_always_has_a_name_of_its_own(cx: &mut TestAppContext) {
     refresh(cx);
     let taken = format!("{} 2: b", default.to_uppercase());
     assert_eq!(groups(cx)[1], taken, "the same name in any case");
+}
+
+/// The look of group `ix`.
+fn look(cx: &mut VisualTestContext, ix: usize) -> (Option<WorkspaceIcon>, TagColor) {
+    let group = &current(cx).favorite_groups[ix];
+    (group.icon.clone(), group.color())
+}
+
+/// A new group's card offers colors and icons too, none among them, and starts with neither.
+#[gpui::test]
+fn a_group_is_made_with_an_icon_and_a_color(cx: &mut TestAppContext) {
+    let (_ws, cx) = window(cx);
+    change(cx, |st| {
+        st.favorites = Some(Vec::new());
+        st.pinned = paths("a b c");
+    });
+    refresh(cx);
+    let new = t!("sidebar.new_group");
+    move_menu(cx, "pin-row-0");
+    pick(cx, &new);
+    cx.simulate_input("Plain");
+    cx.simulate_keystrokes("enter");
+    refresh(cx);
+    assert_eq!(look(cx, 0), (None, FavoriteGroup::NO_COLOR));
+    assert!(!drawn(cx, "fav-group-icon-0"));
+
+    move_menu(cx, "pin-row-0");
+    pick(cx, &new);
+    press(cx, "icon-choice-2");
+    press(cx, "tag-color-5");
+    press(cx, "workspace-card-done");
+    refresh(cx);
+    let glyph = WorkspaceIcon::Glyph("home".into());
+    assert_eq!(look(cx, 1), (Some(glyph), TagColor::Blue));
+    assert!(drawn(cx, "fav-group-icon-1"));
+
+    // A color without an icon.
+    move_menu(cx, "pin-row-0");
+    pick(cx, &new);
+    press(cx, "icon-choice-3");
+    press(cx, "icon-choice-0");
+    press(cx, "tag-color-0");
+    press(cx, "workspace-card-done");
+    refresh(cx);
+    assert_eq!(look(cx, 2), (None, TagColor::Red));
+    assert!(!drawn(cx, "fav-group-icon-2"));
+}
+
+/// "Icon and color…" in a title's menu changes a group's: kept when the card is left with a click
+/// elsewhere, with Undo, but not with Esc. The name on it can be changed too.
+#[gpui::test]
+fn a_groups_icon_and_color_are_changed_from_its_menu(cx: &mut TestAppContext) {
+    let (_ws, cx) = window(cx);
+    change(cx, grouped);
+    refresh(cx);
+    let open = |cx: &mut VisualTestContext| {
+        side_menus::right_click(cx, "fav-group-title-0");
+        pick(cx, &t!("sidebar.group_look"));
+        press(cx, "icon-choice-1");
+        press(cx, "tag-color-3");
+    };
+    let plain = (None, FavoriteGroup::NO_COLOR);
+    let green = (Some(WorkspaceIcon::Dot), TagColor::Green);
+    open(cx);
+    cx.simulate_keystrokes("escape");
+    refresh(cx);
+    assert_eq!(look(cx, 0), plain, "Esc");
+
+    open(cx);
+    click(cx, point(px(900.), px(500.)));
+    assert_eq!(look(cx, 0), green);
+    assert_eq!(look(cx, 1), plain, "the other one stays");
+    undo(cx);
+    assert_eq!(look(cx, 0), plain, "Undo");
+
+    open(cx);
+    press(cx, "workspace-card-name");
+    cx.simulate_keystrokes("ctrl-a");
+    cx.simulate_input("Jobs");
+    cx.simulate_keystrokes("enter");
+    refresh(cx);
+    assert_eq!(groups(cx), ["Jobs: c d", "Home: e"]);
+    assert_eq!(look(cx, 0), green);
+
+    // A group taken apart comes back with its look.
+    side_menus::right_click(cx, "fav-group-title-0");
+    pick(cx, &t!("sidebar.delete_group"));
+    undo(cx);
+    assert_eq!(look(cx, 0), green);
+}
+
+/// Clicks what is drawn as `selector`.
+fn press(cx: &mut VisualTestContext, selector: &str) {
+    let at = bounds(cx, selector).center();
+    click(cx, at);
 }
 
 /// A click on the title folds the group to it, with how many it holds, and opens it again; the
@@ -231,10 +332,14 @@ fn a_deleted_group_leaves_its_favorites_and_can_be_undone(cx: &mut TestAppContex
     refresh(cx);
     side_menus::right_click(cx, "fav-group-title-0");
     let delete = t!("sidebar.delete_group");
-    let rename = t!("menu.rename");
+    let (rename, look) = (t!("menu.rename"), t!("sidebar.group_look"));
     assert_eq!(
         side_menus::labels(cx),
-        Some(vec![rename.into_owned(), delete.to_string()])
+        Some(vec![
+            rename.into_owned(),
+            look.into_owned(),
+            delete.to_string()
+        ])
     );
     pick(cx, &delete);
     assert_eq!(groups(cx), ["Home: e"]);
@@ -470,7 +575,11 @@ fn the_keyboard_does_all_of_it_on_a_title(cx: &mut TestAppContext) {
     assert_eq!(super::sidebar_keys::keyboard_stop(cx), "sidebar");
 
     key(cx, "shift-f10");
-    let rows = [t!("menu.rename"), t!("sidebar.delete_group")];
+    let rows = [
+        t!("menu.rename"),
+        t!("sidebar.group_look"),
+        t!("sidebar.delete_group"),
+    ];
     assert_eq!(
         side_menus::labels(cx),
         Some(rows.map(std::borrow::Cow::into_owned).to_vec())

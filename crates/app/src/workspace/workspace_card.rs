@@ -7,7 +7,11 @@
 //! what is saved. A click on the icon unfolds the colors, the letter, the dot and the glyphs, and
 //! a row that chooses a file. Nothing is changed until Enter or its button: the window does it
 //! then ([`Workspace::card_done`]).
+//!
+//! A group of favorites (`sidebar/groups.rs`) is made and changed on the same card, where its menu
+//! was: it can do without an icon, which takes the letter's place among the choices.
 
+use std::path::PathBuf;
 use std::rc::Rc;
 
 use arke_core::tags::TagColor;
@@ -27,6 +31,7 @@ use crate::keynav::KeyStop as _;
 use crate::motion;
 use crate::redraw::Stores;
 use crate::saved_workspaces::{WorkspaceStore, clean_name, same_name};
+use crate::settings::{FavoriteGroup, SettingsStore};
 use crate::text_input::{InputEvent, TextInput};
 use crate::theme::{self, UiFont as _};
 use crate::workspace_icon::{self, GLYPHS, WorkspaceIcon};
@@ -56,15 +61,24 @@ pub(super) enum For {
     Rename(String),
     /// The icon of this workspace: its choices are unfolded.
     Icon(String),
+    /// A new group of favorites, with this one in it.
+    NewGroup(PathBuf),
+    /// The icon and the color of this group of favorites.
+    Group(String),
 }
 
 impl For {
-    /// The workspace changed; `None` for a new one.
+    /// The workspace or the group changed; `None` for a new one.
     fn of(&self) -> Option<&str> {
         match self {
-            Self::New => None,
-            Self::Rename(name) | Self::Icon(name) => Some(name),
+            Self::New | Self::NewGroup(_) => None,
+            Self::Rename(name) | Self::Icon(name) | Self::Group(name) => Some(name),
         }
+    }
+
+    /// Whether it is a group of favorites.
+    const fn is_group(&self) -> bool {
+        matches!(self, Self::NewGroup(_) | Self::Group(_))
     }
 }
 
@@ -82,7 +96,7 @@ pub(super) type Look = (Option<WorkspaceIcon>, TagColor);
 /// What the card asks the window to do.
 #[derive(Clone, Debug)]
 pub(super) enum CardEvent {
-    /// Make the workspace, or change it, under this name and look; the card closes.
+    /// Make the workspace or group, or change it, under this name and look; the card closes.
     Done { name: String, look: Look },
     /// An icon from a file chosen in Windows' dialog, which goes on the card.
     File,
@@ -162,8 +176,8 @@ impl WorkspaceCard {
         });
         let scope = cx.focus_handle();
         let icons = cx.focus_handle().tab_index(0).tab_stop(true);
-        let unfolded = matches!(what, For::Icon(_));
-        let first = if unfolded {
+        let unfolded = matches!(what, For::Icon(_)) || what.is_group();
+        let first = if unfolded && what.of().is_some() {
             icons.clone()
         } else {
             input.read(cx).focus_handle(cx)
@@ -218,9 +232,9 @@ impl WorkspaceCard {
     }
 
     /// The user went on elsewhere in the window: an icon or a color picked for a workspace there
-    /// is stays picked (#2740), with Undo on the notice. A new workspace isn't made that way.
+    /// is stays picked (#2740), with Undo on the notice. A new one isn't made that way.
     fn left(&mut self, cx: &mut Context<Self>) {
-        let keep = (!self.is_new()).then(|| self.look.clone());
+        let keep = (self.what.of().is_some()).then(|| self.look.clone());
         self.close_keeping(keep, cx);
     }
 
@@ -243,6 +257,10 @@ impl WorkspaceCard {
         let name = clean_name(&self.name.read(cx).committed_text());
         if name.is_empty() {
             return Err(Unfit::Empty);
+        }
+        // One that another group has gets a number (`Settings::free_group_name`).
+        if self.what.is_group() {
+            return Ok(name);
         }
         let own = self.what.of().is_some_and(|own| same_name(own, &name));
         let taken = !own
@@ -276,7 +294,7 @@ impl WorkspaceCard {
 
     // --- The icons ---
 
-    /// How many choices there are: the letter, the dot and the glyphs.
+    /// How many choices there are: the letter (a group: no icon), the dot and the glyphs.
     const CHOICES: usize = GLYPHS.len() + 2;
 
     /// The choice that is `icon`: none for a picture.
@@ -353,6 +371,15 @@ impl WorkspaceCard {
                     .size(theme::s_12())
                     .rounded(theme::R_FULL)
                     .bg(ink)
+                    .into_any_element(),
+            ),
+            None if self.what.is_group() => (
+                t!("sidebar.no_icon").into_owned(),
+                svg()
+                    .path(Icon::Close.path())
+                    .flex_none()
+                    .size(theme::icon_sm())
+                    .text_color(ink)
                     .into_any_element(),
             ),
             None => (
@@ -530,12 +557,11 @@ impl WorkspaceCard {
             .cursor_pointer()
             .when(self.unfolded, |d| d.bg(theme::wash()))
             .hover(|s| s.bg(theme::wash()))
-            .child(workspace_icon::draw(
-                &name,
-                icon.as_ref(),
-                *color,
-                theme::scaled_px(27.),
-            ))
+            .child(if self.what.is_group() && icon.is_none() {
+                workspace_icon::draw_none(*color, theme::scaled_px(27.))
+            } else {
+                workspace_icon::draw(&name, icon.as_ref(), *color, theme::scaled_px(27.))
+            })
             .child(
                 svg()
                     .path(Icon::Corner.path())
@@ -580,7 +606,7 @@ impl WorkspaceCard {
     }
 
     fn render_buttons(&self, unfit: Option<Unfit>, cx: &Context<Self>) -> AnyElement {
-        let done = if self.is_new() {
+        let done = if self.what.of().is_none() {
             t!("workspaces.create")
         } else {
             t!("layout.done")
@@ -615,6 +641,8 @@ impl WorkspaceCard {
             For::New => t!("workspaces.save_these"),
             For::Rename(_) => t!("workspaces.rename"),
             For::Icon(_) => t!("sidebar.change_icon"),
+            For::NewGroup(_) => t!("sidebar.new_group_name"),
+            For::Group(_) => t!("sidebar.group_look"),
         }
         .into_owned()
     }
@@ -735,19 +763,15 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let store = WorkspaceStore::global(cx).read(cx).workspaces();
-        let (name, look, tabs) = if let Some(name) = what.of() {
-            let Some(saved) = store.get(name) else {
-                return;
-            };
-            let look = (saved.icon.clone(), saved.color());
-            (saved.name.clone(), look, saved.tabs.len())
-        } else {
-            let tabs = self.workspace_snapshot(cx).tabs.len();
-            let name = store.free_name(&clean_name(&self.name_from_tabs(tabs, cx)));
-            (name, (None, store.free_color()), tabs)
+        let Some((name, look, tabs)) = self.card_shows(&what, cx) else {
+            return;
         };
-        let (at, plus) = self.card_place(window, cx);
+        let (at, plus) = if what.is_group() {
+            let at = Bounds::new(self.saved.menu_at, gpui::Size::default());
+            (CardAt::Below(at), None)
+        } else {
+            self.card_place(window, cx)
+        };
         // Now, or it would give the keyboard back to what the last one was opened from.
         self.saved.card_return = self.keys_before_menu(window, cx);
         // The full sidebar open over the collapsed one stays, with what the card is at.
@@ -768,13 +792,25 @@ impl Workspace {
                     this.choose_card_icon(card.downgrade(), window, cx);
                     return;
                 }
-                CardEvent::Done { name, look } => match what.of() {
-                    Some(from) => this.change_workspace(from, name, look, cx),
-                    None => this.make_workspace(name, look, cx),
+                CardEvent::Done { name, look } => match &what {
+                    For::New => this.make_workspace(name, look, cx),
+                    For::Rename(from) | For::Icon(from) => {
+                        this.change_workspace(from, name, look, cx);
+                    }
+                    For::NewGroup(path) => {
+                        this.make_favorite_group(path, name, look.clone(), cx);
+                    }
+                    For::Group(from) => {
+                        this.change_favorite_group(from, name, look.clone(), cx);
+                    }
                 },
                 CardEvent::Closed { keep } => {
                     if let (Some(name), Some(look)) = (what.of(), keep) {
-                        this.set_workspace_look(name, look.clone(), cx);
+                        if what.is_group() {
+                            this.set_group_look(name, look.clone(), cx);
+                        } else {
+                            this.set_workspace_look(name, look.clone(), cx);
+                        }
                     }
                     motion::Leaving::start(
                         this,
@@ -788,6 +824,36 @@ impl Workspace {
         });
         self.saved.set_card(card, events);
         cx.notify();
+    }
+
+    /// What the card for `what` opens with: the name, the look and how many tabs there are. `None`
+    /// when what it is to change is gone.
+    fn card_shows(&self, what: &For, cx: &mut Context<Self>) -> Option<(String, Look, usize)> {
+        match what {
+            For::New => {
+                let tabs = self.workspace_snapshot(cx).tabs.len();
+                let name = clean_name(&self.name_from_tabs(tabs, cx));
+                let store = WorkspaceStore::global(cx).read(cx).workspaces();
+                Some((store.free_name(&name), (None, store.free_color()), tabs))
+            }
+            For::Rename(name) | For::Icon(name) => {
+                let store = WorkspaceStore::global(cx).read(cx).workspaces();
+                let saved = store.get(name)?;
+                let look = (saved.icon.clone(), saved.color());
+                Some((saved.name.clone(), look, saved.tabs.len()))
+            }
+            For::NewGroup(_) => {
+                let settings = &SettingsStore::global(cx).read(cx).settings;
+                let name = settings.free_group_name(&t!("sidebar.new_group_name"), None);
+                Some((name, (None, FavoriteGroup::NO_COLOR), 0))
+            }
+            For::Group(name) => {
+                let settings = &SettingsStore::global(cx).read(cx).settings;
+                let group = &settings.favorite_groups[settings.group_named(name)?];
+                let look = (group.icon.clone(), group.color());
+                Some((group.name.clone(), look, 0))
+            }
+        }
     }
 
     /// The `card` closed: the keyboard goes back to the sidebar if it was opened from there with

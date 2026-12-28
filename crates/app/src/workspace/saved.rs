@@ -45,6 +45,8 @@ pub(super) struct Saved {
     pub(super) card_closing: Option<crate::motion::Leaving<Entity<WorkspaceCard>>>,
     /// What had the keyboard before the card.
     pub(super) card_return: Option<gpui::FocusHandle>,
+    /// Where the last menu opened: the card of a group of favorites comes up there.
+    pub(super) menu_at: gpui::Point<gpui::Pixels>,
     /// Where the title row's button was drawn last.
     pub(super) title_button: super::sidebar::DrawnAt,
     /// The saved workspace this window was opened from or saved as last (#269).
@@ -93,6 +95,7 @@ impl Saved {
             card: None,
             card_closing: None,
             card_return: None,
+            menu_at: gpui::Point::default(),
             title_button: super::sidebar::DrawnAt::default(),
             shown: None,
             expand: false,
