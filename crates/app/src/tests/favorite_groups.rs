@@ -298,7 +298,7 @@ fn a_group_with_a_picture_has_a_color_too(cx: &mut TestAppContext) {
     let given = picture.clone();
     change(cx, move |st| {
         grouped(st);
-        st.set_group_look("Work", (Some(given.clone()), FavoriteGroup::NO_COLOR));
+        st.set_group_look("Work", (Some(given), FavoriteGroup::NO_COLOR));
     });
     refresh(cx);
     side_menus::right_click(cx, "fav-group-title-0");
