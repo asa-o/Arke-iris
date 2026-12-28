@@ -102,6 +102,8 @@ pub(super) enum SidebarAction {
     NewGroup(PathBuf),
     /// Names a group in place.
     RenameGroup(String),
+    /// Chooses a group's icon and color.
+    GroupLook(String),
     /// Takes a group apart: its favorites stay, in none.
     DeleteGroup(String),
     /// "Show all as list" in the Favorites heading's menu, checked while every favorite is a row
@@ -602,6 +604,8 @@ pub(crate) struct Sidebar {
     pub(super) section_cue: (Option<crate::settings::SidebarSection>, crate::motion::Cue),
     /// A group's title was just clicked (its name): the same for its favorites.
     pub(super) group_cue: (Option<String>, crate::motion::Cue),
+    /// A group just made: brought into view as it is drawn first.
+    pub(super) new_group: std::cell::RefCell<Option<String>>,
     /// The Shelf row was just clicked: the same for its items.
     pub(super) shelf_cue: crate::motion::Cue,
     /// The icons a drag is over, which grow while it would be let go on them.
@@ -697,6 +701,7 @@ impl Sidebar {
             grid_height: std::cell::Cell::new(None),
             section_cue: (None, crate::motion::Cue::default()),
             group_cue: (None, crate::motion::Cue::default()),
+            new_group: std::cell::RefCell::default(),
             shelf_cue: crate::motion::Cue::default(),
             swell: crate::motion::Swell::default(),
             arrived: (None, crate::motion::Cue::default()),

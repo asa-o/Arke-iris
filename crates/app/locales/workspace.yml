@@ -694,6 +694,42 @@ sidebar.new_group_name:
   uk: Нова група
   sk: Nová skupina
   cs: Nová skupina
+sidebar.group_look:
+  en: "Icon and color…"
+  zh-TW: "圖示與顏色…"
+  zh-CN: "图标和颜色…"
+  de: "Symbol und Farbe …"
+  es: "Icono y color…"
+  pt-BR: "Ícone e cor…"
+  ja: "アイコンと色…"
+  ru: "Значок и цвет…"
+  fr: "Icône et couleur…"
+  ko: "아이콘 및 색…"
+  th: "ไอคอนและสี…"
+  vi: "Biểu tượng và màu…"
+  it: "Icona e colore…"
+  pl: "Ikona i kolor…"
+  uk: "Значок і колір…"
+  sk: "Ikona a farba…"
+  cs: "Ikona a barva…"
+sidebar.no_icon:
+  en: "No icon"
+  zh-TW: "無圖示"
+  zh-CN: "无图标"
+  de: "Kein Symbol"
+  es: "Sin icono"
+  pt-BR: "Sem ícone"
+  ja: "アイコンなし"
+  ru: "Без значка"
+  fr: "Aucune icône"
+  ko: "아이콘 없음"
+  th: "ไม่มีไอคอน"
+  vi: "Không có biểu tượng"
+  it: "Nessuna icona"
+  pl: "Bez ikony"
+  uk: "Без значка"
+  sk: "Bez ikony"
+  cs: "Bez ikony"
 sidebar.delete_group:
   en: Delete group
   zh-TW: 刪除分組

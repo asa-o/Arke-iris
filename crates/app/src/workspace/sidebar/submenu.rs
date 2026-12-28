@@ -328,6 +328,7 @@ impl Workspace {
             back: self.keys_before_menu(window, cx),
         };
         self.menu = None;
+        self.saved.menu_at = position;
         let view = self.active_view().clone();
         view.update(cx, |view, cx| view.open_place_menu(place, window, cx));
         self.place_menu = Some(OpenPlaceMenu { view, actions });

@@ -13,10 +13,13 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
+use arke_core::tags::TagColor;
 use serde::{Deserialize, Serialize};
 
 use super::{PinSlot, Settings};
 use crate::key_reorder::KeyMove;
+use crate::saved_workspaces::known;
+use crate::workspace_icon::WorkspaceIcon;
 
 /// A group of favorites, a block of its own under the ungrouped ones.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -27,6 +30,22 @@ pub(crate) struct FavoriteGroup {
     /// Folded to its title.
     pub(crate) collapsed: bool,
     pub(crate) items: Vec<PathBuf>,
+    /// Shown before its title; none by default.
+    #[serde(skip_serializing_if = "Option::is_none", deserialize_with = "known")]
+    pub(crate) icon: Option<WorkspaceIcon>,
+    /// The color of its frame and its icon. `None`: gray, the frame as it is without one.
+    #[serde(skip_serializing_if = "Option::is_none", deserialize_with = "known")]
+    pub(crate) color: Option<TagColor>,
+}
+
+impl FavoriteGroup {
+    /// The color of a group that was given none.
+    pub(crate) const NO_COLOR: TagColor = TagColor::Gray;
+
+    /// Its color.
+    pub(crate) fn color(&self) -> TagColor {
+        self.color.unwrap_or(Self::NO_COLOR)
+    }
 }
 
 /// A group taken apart ([`Settings::remove_favorite_group`]): what Undo puts back.
@@ -309,6 +328,19 @@ impl Settings {
             self.favorite_groups[ix].name = self.free_group_name(&new, Some(ix));
         }
         Some(self.favorite_groups[ix].name.clone())
+    }
+
+    /// Gives the group called `name` an icon (`None`: none) and a color.
+    pub(crate) fn set_group_look(
+        &mut self,
+        name: &str,
+        (icon, color): (Option<WorkspaceIcon>, TagColor),
+    ) {
+        if let Some(ix) = self.group_named(name) {
+            let group = &mut self.favorite_groups[ix];
+            group.icon = icon;
+            group.color = (color != FavoriteGroup::NO_COLOR).then_some(color);
+        }
     }
 
     /// Folds the group called `name` to its title, or opens it.
@@ -621,5 +653,25 @@ mod tests {
         // Every favorite is in the list older versions read.
         let value: serde_json::Value = serde_json::from_slice(&written).expect("json");
         assert_eq!(value["pinned"].as_array().map(Vec::len), Some(5));
+    }
+    /// A group's look is kept in the file, only what was chosen, and one this version can't read
+    /// is none: the group stays.
+    #[test]
+    fn a_groups_look_is_saved() {
+        let mut s = grouped();
+        s.set_group_look("home", (Some(WorkspaceIcon::Dot), TagColor::Blue));
+        for group in &s.favorite_groups {
+            let json = serde_json::to_string(group).unwrap();
+            assert_eq!(json.contains("color"), group.name == "Home", "{json}");
+            let read: FavoriteGroup = serde_json::from_str(&json).unwrap();
+            assert_eq!(read, *group);
+        }
+        let later = r#"{"name":"Work","icon":{"film":1},"color":7}"#;
+        let read: FavoriteGroup = serde_json::from_str(later).unwrap();
+        assert_eq!(read.name, "Work");
+        assert_eq!(
+            (read.icon.clone(), read.color()),
+            (None, FavoriteGroup::NO_COLOR)
+        );
     }
 }

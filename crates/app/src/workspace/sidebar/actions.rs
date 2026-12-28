@@ -341,8 +341,13 @@ impl Workspace {
                     self.move_favorite_to_group(path, group.as_deref(), cx);
                 }
             }
-            SidebarAction::NewGroup(path) => self.new_favorite_group(&path, window, cx),
+            SidebarAction::NewGroup(path) => {
+                self.open_workspace_card(CardFor::NewGroup(path), window, cx);
+            }
             SidebarAction::RenameGroup(name) => self.start_group_rename(&name, window, cx),
+            SidebarAction::GroupLook(name) => {
+                self.open_workspace_card(CardFor::Group(name), window, cx);
+            }
             // With Undo on the toast, as for a favorite removed.
             SidebarAction::DeleteGroup(name) => {
                 self.active_view()

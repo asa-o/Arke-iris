@@ -110,6 +110,8 @@ used. Feedback in [issues](https://github.com/Koimsurai/Arke/issues) is welcome.
   Put them in groups with a title of your own ("Move to group ›" in a favorite's menu, or drop them
   on a group's block): a click on the title folds the group to one line that says how many it
   holds, dragging it changes the groups' order, and deleting a group only sets its favorites free.
+  A group can have a color and an icon, or no icon, chosen as it is made or later ("Icon and
+  color…" in the title's menu).
   The collapsed sidebar parts the groups with a line.
   Folders pinned to Quick Access in File Explorer show up in the list too. Their menus (and the
   drives' and places') open a folder in a tab, a window or a split pane, and

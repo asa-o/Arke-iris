@@ -139,7 +139,7 @@ pub(super) const fn menu_glyph(action: &SidebarAction) -> Option<Icon> {
         | A::RenameTab(_)
         | A::RenameWorkspace(_)
         | A::RenameGroup(_) => Icon::Rename,
-        A::ChooseIcon(_) | A::WorkspaceIcon(_) => Icon::Image,
+        A::ChooseIcon(_) | A::WorkspaceIcon(_) | A::GroupLook(_) => Icon::Image,
         A::ResetIcon(_) => Icon::Undo,
         A::ShelfToHere { is_move: false } => Icon::Copy,
         A::GroupsFor(_) | A::ShelfReveal(_) | A::HistoryJump { .. } | A::TimelineStep { .. } => {
@@ -308,6 +308,7 @@ fn access_name(label: &str, action: &SidebarAction) -> Option<&'static str> {
         | A::PasteInto(_)
         | A::MoveToGroup { .. }
         | A::NewGroup(_)
+        | A::GroupLook(_)
         | A::DeleteGroup(_)
         | A::MapDrive
         | A::RemoveRecent(_)
@@ -392,7 +393,7 @@ const fn menu_group(action: &SidebarAction) -> u8 {
         // Below the groups a favorite can go to.
         A::NewGroup(_) => 33,
         // A group's own menu.
-        A::RenameGroup(_) | A::DeleteGroup(_) => 34,
+        A::RenameGroup(_) | A::GroupLook(_) | A::DeleteGroup(_) => 34,
         // The Recycle Bin row's own commands, a group of their own between opening and the
         // favorites' rows; a recent file's own row, after its properties (in another menu).
         A::EmptyRecycleBin | A::RestoreAllRecycled | A::RemoveRecent(_) => 13,
@@ -1008,6 +1009,7 @@ impl Workspace {
         let tabs = self.tab_ids();
         // The menu of a place open before this one is gone: its rows are not this one's.
         self.place_menu = None;
+        self.saved.menu_at = position;
         // As a Windows menu: the underlines come with the first key, unless it is set to show
         // them always or the menu was opened from the keyboard (`show_menu_cues`).
         let mut cues = Cues::default();

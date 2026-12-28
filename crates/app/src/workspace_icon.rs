@@ -295,6 +295,20 @@ fn tile(color: TagColor, size: Pixels) -> gpui::Div {
         .text_color(theme::surface())
 }
 
+/// What stands for a group of favorites without an icon where one is chosen: a frame of `color`, as
+/// the group's own, `size` wide.
+pub(crate) fn draw_none(color: TagColor, size: Pixels) -> AnyElement {
+    let color = theme::tag(color);
+    div()
+        .size(size)
+        .flex_none()
+        .rounded(size * 0.25)
+        .border_1()
+        .border_color(color)
+        .bg(gpui::Rgba { a: 0.17, ..color })
+        .into_any_element()
+}
+
 /// The icon of the tabs no workspace holds: an empty, dashed square, `size` wide.
 pub(crate) fn draw_unsaved(size: Pixels) -> AnyElement {
     div()
