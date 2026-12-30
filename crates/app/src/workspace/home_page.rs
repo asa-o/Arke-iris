@@ -568,6 +568,24 @@ impl Workspace {
         }
     }
 
+    /// A new file made from a path typed in Home's path bar: its folder opens as in
+    /// [`Self::path_from_home`], with the file selected.
+    pub(super) fn file_from_home(
+        &mut self,
+        source: &Entity<crate::explorer::Explorer>,
+        path: &std::path::Path,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.home_open() && self.active_view().entity_id() == source.entity_id() {
+            self.run_home_event(&HomeEvent::Reveal(path.to_path_buf()), window, cx);
+        } else if let Some((folder, name)) = arke_core::path::folder_and_name(path) {
+            source.update(cx, |e, cx| {
+                e.navigate_selecting(folder, arke_core::NavKind::New, Some(name.into()), cx);
+            });
+        }
+    }
+
     /// A folder picked on Home that doesn't open under it: in a pinned tab, which keeps Home, it
     /// opens in a new tab; with one tab per folder, a tab already showing it comes forward and
     /// Home gives way (a Home tab of its own, from Ctrl+T or "+", closes). Returns whether it was

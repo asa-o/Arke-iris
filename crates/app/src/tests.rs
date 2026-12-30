@@ -47,6 +47,7 @@ mod column_view;
 mod compress;
 mod confirm_keys;
 mod conflicts;
+mod create_path;
 mod dialog_keys;
 mod dividers;
 mod drag_threshold;
@@ -757,6 +758,25 @@ impl FakeShell {
         Some(ShellError::Items { failed })
     }
 
+    /// A new folder or file refused like a delete is (`fail_delete` names it).
+    fn refused_new(&self, op: &FileOp) -> Option<ShellError> {
+        let (FileOp::NewFolder { parent, name } | FileOp::NewFile { parent, name }) = op else {
+            return None;
+        };
+        let path = parent.join(name);
+        let failing = self.fail_delete.lock().clone();
+        let (_, reason, holders) = failing.into_iter().find(|(f, _, _)| *f == path)?;
+        self.ops.lock().push(op.clone());
+        let failed = vec![crate::shell::ItemFailure {
+            path,
+            reason,
+            detail: String::new(),
+            holders,
+            code: None,
+        }];
+        Some(ShellError::Items { failed })
+    }
+
     /// Whether something else than `path` has the name `new_name` on `disk`; `false` without one.
     /// Waits for `op_gate` first.
     fn finds_taken(&self, path: &Path, new_name: &str) -> bool {
@@ -1118,7 +1138,7 @@ impl Shell for FakeShell {
                     .collect(),
             )
         };
-        if let Some(refused) = self.refused_rename(op) {
+        if let Some(refused) = self.refused_rename(op).or_else(|| self.refused_new(op)) {
             return (Err(refused), None);
         }
         // Deletes that fail on some items: the rest go, and only they can be undone. Too big for

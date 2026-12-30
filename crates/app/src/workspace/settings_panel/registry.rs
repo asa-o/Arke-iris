@@ -885,6 +885,14 @@ pub(super) static ROWS: &[Row] = &[
     .words(&["touchpad", "gesture"])
     .holds(on_off!(swipe_nav)),
     Row::new(
+        (P::Browsing, G::Clicking, 75),
+        "create-typed-path",
+        "settings.create_typed_path",
+        files::create_typed_path,
+    )
+    .words(&["address bar", "path bar", "new folder", "missing"])
+    .holds(on_off!(create_typed_path)),
+    Row::new(
         (P::Browsing, G::Clicking, 80),
         "preview",
         "settings.preview",

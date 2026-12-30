@@ -151,6 +151,10 @@ used. Feedback in [issues](https://github.com/Koimsurai/Arke/issues) is welcome.
   backup.
 - The › before the drive in the path bar jumps to Home, Documents, any drive or a network share you
   opened; the ⌄ at its end lists the folders you visited last.
+- Type a full path that isn't there and Arke asks whether to make it: with only `C:\aaa` there,
+  `C:\aaa\bbb\ccc\d.txt` makes the folders `bbb` and `ccc` and an empty `d.txt`, or the folders alone.
+  A last name with an extension is a file; end the path with `\` for a folder. Ctrl+Z takes it all away
+  again. Settings › Browsing turns it off.
 - Swipe with two fingers on a touchpad to go back and forward, pinch to size the icons.
 - On a touch screen a finger scrolls the file list the way it can scroll; swiped across that way,
   it selects the items it passes, and swiping on selected items drags them, to other programs too.

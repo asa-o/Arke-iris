@@ -230,6 +230,14 @@ on_off_line!(
     swipe_nav
 );
 on_off_row!(
+    create_typed_path,
+    Icon::FolderPlus,
+    t!("settings.create_typed_path"),
+    Some(t!("settings.create_typed_path_desc")),
+    "create-typed-path",
+    create_typed_path
+);
+on_off_row!(
     preview_pane,
     Icon::Preview,
     t!("settings.preview"),
