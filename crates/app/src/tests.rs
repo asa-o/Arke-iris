@@ -2943,6 +2943,19 @@ fn wait_until_ticking(
     }
 }
 
+/// Types `path` in the "Go to folder" box and presses `key` there, and waits until it is known
+/// whether the path is there: it opens then, or the pane in use asks about it.
+fn go_to_typed(ws: &Entity<Workspace>, cx: &mut VisualTestContext, path: &str, key: &str) {
+    let view = ws.update(cx, |ws, _| ws.active_view().clone());
+    cx.simulate_keystrokes("ctrl-t");
+    cx.run_until_parked();
+    cx.simulate_input(path);
+    cx.simulate_keystrokes(key);
+    wait_until(cx, &view, "the path looked up", |v| {
+        !v.looks_up_typed_path()
+    });
+}
+
 fn loaded(path: &str) -> impl Fn(&Explorer) -> bool + '_ {
     move |v| {
         v.current_path() == Some(Path::new(path)) && v.model.as_ref().is_some_and(|m| m.complete)

@@ -11,6 +11,7 @@ use std::sync::Arc;
 
 use gpui::{App, Context, Entity, FocusHandle, Focusable, Window};
 
+use super::create_path::TypedIn;
 use super::{AppEvent, Explorer, FocusPathBar, TypingIn, spawn_thread};
 use crate::text_input::{InputEvent, TextInput};
 
@@ -243,7 +244,7 @@ impl Explorer {
                     s.update(|st| st.unforget_share(&target), cx);
                 });
             }
-            self.open_or_create_typed(&expanded, target, cx);
+            self.open_or_create_typed(&expanded, target, TypedIn::PathBar, cx);
         }
     }
 

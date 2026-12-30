@@ -6,8 +6,8 @@
 //!
 //! Candidates are recent folders, known locations and open tabs, fuzzy-matched as paths
 //! (`arke_core::filter::rank_paths`, pure computation). When the query looks like a path (`:`, `\`,
-//! `%`, `~`, ...), the first row is "go to this path". The filesystem is never touched; navigation
-//! handles missing paths.
+//! `%`, `~`, ...), the first row is "go to this path". The filesystem is never touched; a missing
+//! path is found out once it is chosen (`explorer/create_path.rs` offers to make it).
 //!
 //! Enter opens a new tab (or switches to an already open one); Shift+Enter opens in a split beside
 //! the current tab; Esc closes.
@@ -54,6 +54,11 @@ pub(crate) fn bind_keys(cx: &mut App) {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum Target {
     Path(PathBuf),
+    /// The path typed. `text`: as it was typed, with variables expanded.
+    Typed {
+        path: PathBuf,
+        text: String,
+    },
     /// Open a web page in the browser
     WebPage(String),
     /// Switch to an open tab
@@ -253,7 +258,10 @@ impl LocationPalette {
                     candidate: Candidate {
                         label: arke_core::path::shown_text(&path),
                         icon: None,
-                        target: Target::Path(path),
+                        target: Target::Typed {
+                            path,
+                            text: expanded,
+                        },
                         source: Source::Typed,
                     },
                     highlights: Vec::new(),

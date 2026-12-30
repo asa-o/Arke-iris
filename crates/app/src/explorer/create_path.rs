@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! Making what is missing of a full path typed in the path bar.
+//! Making what is missing of a full path typed in the path bar or the "Go to folder" box.
 //!
 //! With `C:\aaa` there and nothing below it, `C:\aaa\bbb\ccc\d.txt` asks whether to make the
 //! folders `bbb` and `ccc` and the empty file `d.txt`; the file can be left out. Setting
@@ -16,6 +16,9 @@
 //!   the folders where there is a file as well.
 //! - The items are made one by one as "New folder" makes them, and are one step for Ctrl+Z. The
 //!   last folder opens then, with the new file selected. The file isn't opened: it is empty.
+//! - It opens where it was typed ([`TypedIn`]): in this pane from the path bar, in a tab or beside
+//!   this pane from the box, which the workspace sees to. Until then the box changes nothing: no
+//!   leaves the window as it was.
 //!
 //! Only full paths on the disk and on network shares: a relative one may be a command or a place
 //! of the shell's own (`path_edit.rs`), and servers and archives have their own ways to say no.
@@ -44,16 +47,32 @@ pub(crate) struct MissingPath {
     file: Option<String>,
 }
 
+/// Where a path was typed, which is where it opens.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum TypedIn {
+    /// The path bar: this pane goes there.
+    PathBar,
+    /// The "Go to folder" box over the window (`workspace/palette_overlay.rs`): a tab opens, or
+    /// with `split` the side beside this pane.
+    GoToBox { split: bool },
+}
+
 /// The path typed last, on its way to be opened.
 #[derive(Default)]
 pub(super) struct TypedPath {
     /// Finds out whether it is there; dropped when something else opens meanwhile.
     probe: Option<Task<()>>,
     /// It isn't: waiting to be asked about (the dialog needs a Window; asked during render).
-    ask: Option<MissingPath>,
+    ask: Option<(MissingPath, TypedIn)>,
 }
 
 impl TypedPath {
+    /// It isn't known yet whether the path is there (tests).
+    #[cfg(test)]
+    pub(super) fn is_looked_up(&self) -> bool {
+        self.probe.as_ref().is_some_and(|probe| !probe.is_ready())
+    }
+
     /// Something else is opened: the path typed before doesn't open over it, nor asks.
     pub(super) fn forget(&mut self) {
         *self = Self::default();
@@ -207,12 +226,18 @@ impl MissingPath {
 }
 
 impl Explorer {
-    /// Opens `target`, which `typed` in the path bar stands for, or asks whether to make it when
-    /// `typed` is a full path that isn't there.
-    pub(super) fn open_or_create_typed(
+    #[cfg(test)]
+    pub(crate) fn looks_up_typed_path(&self) -> bool {
+        self.typed_path.is_looked_up()
+    }
+
+    /// Opens `target`, which `typed` stands for, or asks whether to make it when `typed` is a full
+    /// path that isn't there.
+    pub(crate) fn open_or_create_typed(
         &mut self,
         typed: &str,
         target: PathBuf,
+        typed_in: TypedIn,
         cx: &mut Context<Self>,
     ) {
         let typed = arke_core::path::unquote(typed);
@@ -221,7 +246,7 @@ impl Explorer {
             && Path::new(typed).is_absolute()
             && !arke_core::site::off_disk(&target);
         if !asks {
-            self.open_typed(target, cx);
+            self.open_typed(target, typed_in, cx);
             return;
         }
         let as_folder = typed.ends_with(std::path::is_separator);
@@ -239,20 +264,26 @@ impl Explorer {
         self.typed_path.probe = Some(cx.spawn(async move |this, cx| {
             let missing = rx.recv_async().await.unwrap_or_default();
             let _ = this.update(cx, |this, cx| {
-                if missing.is_none() {
-                    this.open_typed(target, cx);
+                let Some(missing) = missing else {
+                    this.open_typed(target, typed_in, cx);
                     return;
-                }
-                this.typed_path.ask = missing;
+                };
+                this.typed_path.ask = Some((missing, typed_in));
                 cx.notify();
             });
         }));
     }
 
-    /// Opens `target`, typed in the path bar.
-    fn open_typed(&mut self, target: PathBuf, cx: &mut Context<Self>) {
+    /// Opens `target`, which was typed.
+    fn open_typed(&mut self, target: PathBuf, typed_in: TypedIn, cx: &mut Context<Self>) {
+        if let TypedIn::GoToBox { split } = typed_in {
+            cx.emit(ExplorerEvent::TypedInBox {
+                path: target,
+                select: None,
+                split,
+            });
         // Typed in a pinned tab: it may be a file, which shouldn't get a tab of its own.
-        if self.locked_elsewhere(&target) {
+        } else if self.locked_elsewhere(&target) {
             self.locked_nav(target, Vec::new(), cx);
         } else {
             self.open_from_path_bar(target, cx);
@@ -265,11 +296,11 @@ impl Explorer {
         if self.confirm_dialog.is_open() {
             return;
         }
-        let Some(missing) = self.typed_path.ask.take() else {
+        let Some((missing, typed_in)) = self.typed_path.ask.take() else {
             return;
         };
         let (title, body, ok) = missing.question();
-        let action = ConfirmAction::CreatePath(Box::new(missing));
+        let action = ConfirmAction::CreatePath(Box::new(missing), typed_in);
         self.ask(title, body, ok, false, action, window, cx);
     }
 
@@ -277,6 +308,7 @@ impl Explorer {
     pub(super) fn create_typed_path(
         &mut self,
         mut missing: MissingPath,
+        typed_in: TypedIn,
         with_file: bool,
         cx: &mut Context<Self>,
     ) {
@@ -286,12 +318,18 @@ impl Explorer {
         let env = self.job_env(false, cx);
         let tx = self.events_tx.clone();
         spawn_thread("create-typed-path", move || {
-            let _ = tx.send(AppEvent::PathMade(Box::new(missing.make(&env))));
+            let made = Box::new(missing.make(&env));
+            let _ = tx.send(AppEvent::PathMade(made, typed_in));
         });
     }
 
     /// What was missing of the path typed is made, or not all of it.
-    pub(super) fn typed_path_made(&mut self, made: MadePath, cx: &mut Context<Self>) {
+    pub(super) fn typed_path_made(
+        &mut self,
+        made: MadePath,
+        typed_in: TypedIn,
+        cx: &mut Context<Self>,
+    ) {
         let MadePath { base, made, result } = made;
         if let Some((verb, item)) = made {
             let undo = Undo::Remove(vec![item]);
@@ -304,12 +342,17 @@ impl Explorer {
         }
         match result {
             Ok(None) => {}
-            Ok(Some(Arrival { folder, file })) => match file {
-                None => self.open_typed(folder, cx),
-                Some(name) if self.path_bar.on_home() => {
+            Ok(Some(Arrival { folder, file })) => match (file, typed_in) {
+                (None, _) => self.open_typed(folder, typed_in, cx),
+                (Some(name), TypedIn::GoToBox { split }) => cx.emit(ExplorerEvent::TypedInBox {
+                    path: folder,
+                    select: Some(name),
+                    split,
+                }),
+                (Some(name), TypedIn::PathBar) if self.path_bar.on_home() => {
                     cx.emit(ExplorerEvent::FileFromHome(folder.join(name)));
                 }
-                Some(name) => {
+                (Some(name), TypedIn::PathBar) => {
                     self.navigate_selecting(folder, NavKind::New, Some(name.into()), cx);
                 }
             },

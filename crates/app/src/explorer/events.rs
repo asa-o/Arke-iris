@@ -144,7 +144,7 @@ impl Explorer {
                 cx.notify();
             }
             AppEvent::OpenFolder(path) => self.navigate(path, NavKind::New, cx),
-            AppEvent::PathMade(made) => self.typed_path_made(*made, cx),
+            AppEvent::PathMade(made, typed_in) => self.typed_path_made(*made, typed_in, cx),
             AppEvent::EnterArchives { folders, how } => Self::enter_archives(folders, how, cx),
             AppEvent::ArchiveFacts {
                 dir,

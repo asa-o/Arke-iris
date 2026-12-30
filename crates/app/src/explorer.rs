@@ -45,7 +45,7 @@ mod confirm;
 mod conflict_dialog;
 mod conflicts;
 mod copying;
-mod create_path;
+pub(crate) mod create_path;
 mod custom;
 mod details;
 mod dimensions;
@@ -554,9 +554,8 @@ pub(crate) enum AppEvent {
     },
     /// Open this folder in Arke (e.g. a shortcut to a folder).
     OpenFolder(PathBuf),
-    /// What was missing of a path typed in the path bar is made, or couldn't be
-    /// (`explorer/create_path.rs`).
-    PathMade(Box<create_path::MadePath>),
+    /// What was missing of a typed path is made, or couldn't be (`explorer/create_path.rs`).
+    PathMade(Box<create_path::MadePath>, create_path::TypedIn),
     /// Archives opened in a new tab or the other pane that Arke goes into, as folders
     /// (`explorer/enter.rs`).
     EnterArchives {
@@ -878,6 +877,13 @@ pub(crate) enum ExplorerEvent {
     /// A new file made from a path typed on the Home page: its folder opens as for
     /// [`Self::PathFromHome`], with the file selected.
     FileFromHome(PathBuf),
+    /// A path typed in the "Go to folder" box is there, or was made (`create_path.rs`): it opens
+    /// in a tab, or with `split` beside this pane, with the file `select` selected.
+    TypedInBox {
+        path: PathBuf,
+        select: Option<String>,
+        split: bool,
+    },
     /// An operation changed this remote folder (servers send no change notifications; panes
     /// showing it relist).
     RemoteChanged(PathBuf),
@@ -1317,8 +1323,8 @@ pub(crate) struct Explorer {
     /// (the file, and that server), waiting to ask whether to get it from there (#381, #1404;
     /// asked like `too_big_ask`).
     pub(crate) redirect_ask: Option<(PathBuf, String)>,
-    /// The path typed last in the path bar, while it isn't known to be there, and the question
-    /// whether to make it (`create_path.rs`; asked like `too_big_ask`).
+    /// The path typed last, in the path bar or the "Go to folder" box, while it isn't known to be
+    /// there, and the question whether to make it (`create_path.rs`; asked like `too_big_ask`).
     typed_path: create_path::TypedPath,
     /// A rename or new item refused for lack of permission, waiting to ask in its dialog whether
     /// to run it as administrator (#586).
