@@ -922,6 +922,12 @@ pub(crate) enum ExplorerEvent {
         back: bool,
         position: gpui::Point<Pixels>,
     },
+    /// The left button went down on Back or Forward in the pane bar, drawn at `button`: held, the
+    /// workspace drops this pane's whole history down under it.
+    HistoryPress {
+        back: bool,
+        button: gpui::Bounds<Pixels>,
+    },
     /// This row of a menu of a place, or of a submenu of one of the window's own menus, was picked
     /// (`menu/side.rs`).
     SideMenu(MenuCommand),

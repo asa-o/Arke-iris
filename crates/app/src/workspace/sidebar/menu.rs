@@ -682,6 +682,9 @@ pub(in crate::workspace) struct SidebarMenu {
     has_keys: bool,
     /// The row the arrow keys are on.
     pub(super) highlighted: Option<usize>,
+    /// Scrolls the arrow keys' row into view in a menu taller than the screen has room for (a
+    /// whole history).
+    scroll: gpui::ScrollHandle,
     /// The letter that picks each row (#795), and whether the underlines are drawn.
     access: Vec<Option<Access>>,
     pub(super) cues: Cues,
@@ -692,6 +695,17 @@ pub(in crate::workspace) struct SidebarMenu {
     /// not open a submenu by itself (as for the file list's menu, #601).
     at: (i32, i32),
     pointer_moved: bool,
+}
+
+impl SidebarMenu {
+    /// Scrolls the row the arrow keys are on into view: its place among what the panel draws,
+    /// which has the lines between the groups too.
+    fn reveal_highlighted(&self) {
+        if let Some(ix) = self.highlighted {
+            let lines = (0..=ix).filter(|ix| line_before(&self.items, *ix)).count();
+            self.scroll.scroll_to_item(ix + lines);
+        }
+    }
 }
 
 /// How far (physical pixels) the pointer may drift from where a menu opened and still count as
@@ -1026,6 +1040,7 @@ impl Workspace {
             focus: cx.focus_handle(),
             has_keys: false,
             highlighted: None,
+            scroll: gpui::ScrollHandle::new(),
             hover_wait: None,
             at: (i32::MIN, i32::MIN),
             pointer_moved: false,
@@ -1110,6 +1125,12 @@ impl Workspace {
     pub(crate) fn menu_checks(&self) -> Option<Vec<bool>> {
         let menu = self.menu.as_ref()?;
         Some(menu.items.iter().map(|(_, a)| menu_checked(a)).collect())
+    }
+
+    /// Where the open menu's panel was placed on the screen.
+    #[cfg(test)]
+    pub(crate) fn menu_placed_for_test(&self) -> Option<crate::popup::ScreenRect> {
+        self.menu.as_ref()?.popup.placed()
     }
 
     /// The window the open menu is drawn in.
@@ -1202,6 +1223,7 @@ impl Workspace {
             (Some(ix), true) => (ix + 1) % count,
             (Some(ix), false) => (ix + count - 1) % count,
         });
+        menu.reveal_highlighted();
         cx.notify();
     }
 
@@ -1214,6 +1236,7 @@ impl Workspace {
             return;
         };
         menu.highlighted = Some(if last { end } else { 0 });
+        menu.reveal_highlighted();
         cx.notify();
     }
 
@@ -1662,12 +1685,14 @@ impl Workspace {
         Some(
             div()
                 .id("sidebar-menu")
+                .debug_selector(|| "sidebar-menu".to_owned())
                 .role(gpui::Role::Menu)
                 .occlude()
                 // As wide as the file list's menu at least.
                 .min_w(theme::menu_min_w())
                 .max_h(max_h)
                 .overflow_y_scroll()
+                .track_scroll(&menu.scroll)
                 .py(theme::s_4())
                 .rounded(theme::r_12())
                 .bg(theme::overlay())

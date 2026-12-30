@@ -632,6 +632,7 @@ impl Sidebar {
             let el = match item {
                 Item::Back => self.brand_back(can_back, back_tip.clone(), cx),
                 Item::Forward => mark(Item::Forward)
+                    .relative()
                     .on_mouse_down(MouseButton::Right, self.history_menu(false))
                     .child(ghost_button(
                         "forward",
@@ -640,6 +641,7 @@ impl Sidebar {
                         forward_tip.clone(),
                         nav(|e, w, cx| e.go_forward(&GoForward, w, cx)),
                     ))
+                    .child(self.history_press(false))
                     .into_any_element(),
                 Item::Refresh => mark(Item::Refresh)
                     .on_mouse_down(MouseButton::Right, self.nav_item_menu(Item::Refresh))
@@ -771,6 +773,7 @@ impl Sidebar {
             // Hovering here during a drag goes back after a countdown, an escape hatch for a
             // wrong spring-open.
             marks::mark(div(), Mark::Item(crate::layout::Item::Back))
+                .relative()
                 .on_mouse_down(MouseButton::Right, self.history_menu(true))
                 .child(crate::spring::back_target(
                     "sidebar",
@@ -787,6 +790,7 @@ impl Sidebar {
                     ),
                     cx,
                 ))
+                .child(self.history_press(true))
                 .into_any_element()
         }
     }
@@ -812,6 +816,18 @@ impl Sidebar {
         self.on_window(move |this, e: &MouseDownEvent, _, cx| {
             let view = this.active_view().clone();
             this.open_history_menu(&view, back, e.position, cx);
+        })
+    }
+
+    /// The layer of a back or forward button outside the panes that has it held: the active
+    /// pane's whole history drops down.
+    fn history_press(&self, back: bool) -> impl IntoElement + use<> {
+        let ws = self.workspace.clone();
+        super::press_layer(move |button, window, cx| {
+            let _ = ws.update(cx, |this, cx| {
+                let view = this.active_view().clone();
+                this.press_history(&view, back, button, window, cx);
+            });
         })
     }
 
@@ -1401,6 +1417,7 @@ impl Sidebar {
         let button = |id: &'static str, glyph: Icon, label: String, enabled: bool| {
             div()
                 .id(id)
+                .debug_selector(move || id.to_owned())
                 .a11y_button(label.clone())
                 .a11y_disabled(!enabled)
                 .size(px(BUTTON))
@@ -1436,7 +1453,9 @@ impl Sidebar {
                             .on_click(move |_, window, cx| {
                                 view.update(cx, |e, cx| e.go_back(&GoBack, window, cx));
                             })
-                            .on_mouse_down(MouseButton::Right, self.history_menu(true)),
+                            .on_mouse_down(MouseButton::Right, self.history_menu(true))
+                            .relative()
+                            .child(self.history_press(true)),
                     )
                 })
                 .when(forward_here, |d| {
@@ -1446,7 +1465,9 @@ impl Sidebar {
                                 forward_view
                                     .update(cx, |e, cx| e.go_forward(&GoForward, window, cx));
                             })
-                            .on_mouse_down(MouseButton::Right, self.history_menu(false)),
+                            .on_mouse_down(MouseButton::Right, self.history_menu(false))
+                            .relative()
+                            .child(self.history_press(false)),
                     )
                 }),
         )

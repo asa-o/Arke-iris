@@ -2393,6 +2393,7 @@ const TEST_HOOKS: &[(&str, &str)] = &[
         "app/workspace/settings_panel/search.rs search_target_for_test",
         DRAWN,
     ),
+    ("app/workspace/sidebar/menu.rs menu_placed_for_test", DRAWN),
     ("app/workspace/sidebar/menu.rs menu_row_for_test", INSIDE),
     ("app/workspace/sidebar/tiles.rs tile_lift_for_test", MOTION),
     ("app/workspace/tabdrag.rs tab_lifted_for_test", MOTION),
