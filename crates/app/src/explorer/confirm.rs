@@ -72,8 +72,8 @@ pub(crate) fn bind_keys(cx: &mut App) {
 pub(crate) enum ConfirmButton {
     Ok,
     Cancel,
-    /// The third answer, between the two, in the dialog that has one: the question about items
-    /// that don't fit the Recycle Bin.
+    /// The third answer, between the two, in a dialog that has one: the questions about items
+    /// that don't fit the Recycle Bin, and about a typed path that isn't there.
     Between,
 }
 
@@ -279,6 +279,8 @@ pub(crate) enum ConfirmAction {
     /// Let the location of the remote file `path` send it on to `server` from now on, without
     /// the sign-in, and open it again (#381, #1404).
     Redirect { path: PathBuf, server: String },
+    /// Make what is missing of a path typed in the path bar, and open it (`create_path.rs`).
+    CreatePath(Box<super::create_path::MissingPath>),
     /// Delete items that don't fit the Recycle Bin permanently, and recycle the rest; the delete
     /// waits for the answer, with nothing moved (#1132).
     Bin(Box<bin_ask::Ask>),
@@ -315,11 +317,23 @@ impl ConfirmAction {
             | Self::NoBin { .. }
             | Self::Elevate(_)
             | Self::Redirect { .. }
+            | Self::CreatePath(_)
             | Self::Bin(_)
             | Self::TakenName(_) => t!("confirm.cancel"),
         }
         .into_owned()
         .into()
+    }
+
+    /// What the third button says, between the two, in a question that has three answers.
+    fn between_label(&self) -> Option<SharedString> {
+        let label = match self {
+            // Where some items do fit the Recycle Bin.
+            Self::Bin(ask) if ask.question.fitting() > 0 => t!("confirm.bin_fitting"),
+            Self::CreatePath(missing) if missing.has_both() => t!("confirm.create_folders_only"),
+            _ => return None,
+        };
+        Some(label.into_owned().into())
     }
 }
 
@@ -811,6 +825,7 @@ impl Explorer {
             }
             ConfirmAction::DropProperties(ask) => self.run_without_properties(*ask, cx),
             ConfirmAction::TakenName(taken) => self.taken_name_agreed(*taken, cx),
+            ConfirmAction::CreatePath(missing) => self.create_typed_path(*missing, true, cx),
             // Both answered above.
             ConfirmAction::Elevate(_) | ConfirmAction::Bin(_) => {}
             ConfirmAction::Redirect { path, server } => {
@@ -831,7 +846,23 @@ impl Explorer {
         match button {
             ConfirmButton::Ok => self.confirm_ok(&ConfirmOk, window, cx),
             ConfirmButton::Cancel => self.confirm_cancel(&ConfirmCancel, window, cx),
-            ConfirmButton::Between => self.answer_bin(BinAnswer::Fitting, window, cx),
+            ConfirmButton::Between => self.confirm_between(window, cx),
+        }
+    }
+
+    /// Runs the open dialog's third answer: deletes only what fits the Recycle Bin, or makes only
+    /// the folders of a typed path.
+    fn confirm_between(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.answer_bin(BinAnswer::Fitting, window, cx);
+        if let Some(confirm) = self
+            .confirm_dialog
+            .open
+            .take_if(|confirm| matches!(confirm.action, ConfirmAction::CreatePath(_)))
+            && let ConfirmAction::CreatePath(missing) = confirm.action
+        {
+            window.focus(&self.list_focus, cx);
+            self.create_typed_path(*missing, false, cx);
+            cx.notify();
         }
     }
 
@@ -871,6 +902,7 @@ impl Explorer {
                 ConfirmAction::Op(..)
                 | ConfirmAction::NoBin { .. }
                 | ConfirmAction::Elevate(_)
+                | ConfirmAction::CreatePath(_)
                 | ConfirmAction::Redirect { .. } => None,
             };
             crate::motion::Leaving::start(
@@ -935,6 +967,7 @@ impl Explorer {
     ) -> Vec<gpui::AnyElement> {
         self.poll_bin_ask(window, cx);
         self.poll_too_big_ask(window, cx);
+        self.poll_create_ask(window, cx);
         self.poll_admin_ask(window, cx);
         self.poll_properties_ask(window, cx);
         self.poll_conflict_ask(window, cx);
@@ -1047,15 +1080,15 @@ impl Explorer {
                                 this.confirm_ok(&ConfirmOk, window, cx);
                             })),
                     )
-                    .when(some_fit, |buttons| {
+                    .when_some(confirm.action.between_label(), |buttons, label| {
                         buttons.between(
-                            Button::new("confirm-between", t!("confirm.bin_fitting").into_owned())
+                            Button::new("confirm-between", label)
                                 .track_focus(&confirm.keys.between)
                                 .when(confirm.keys.pressed(ConfirmButton::Between), |b| {
                                     b.bg(theme::wash_strong())
                                 })
                                 .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                                    this.answer_bin(BinAnswer::Fitting, window, cx);
+                                    this.confirm_between(window, cx);
                                 })),
                         )
                     })

@@ -868,7 +868,7 @@ impl Announce {
 pub(crate) struct JobEnv {
     shell: Arc<dyn crate::shell::Shell>,
     /// Reads the destination of a copy or move for the names taken there.
-    fs: Arc<dyn arke_core::Fs>,
+    pub(super) fs: Arc<dyn arke_core::Fs>,
     /// Where a copy or move asks the user about those names (`AppEvent::ConflictAsk`).
     asks: flume::Sender<AppEvent>,
     owner: Option<WindowRef>,
@@ -1327,6 +1327,12 @@ impl JobEnv {
     ) -> (Result<OpOutcome, ShellError>, Option<Undo>) {
         let (result, undo) = self.shell.file_op_tracked(op, self.owner, progress);
         self.tell_tags(&SettledOp::plain(op.clone()), &result, undo.as_ref());
+        (result, undo)
+    }
+
+    /// Makes one new folder or file, and how to undo it. Background thread.
+    pub(super) fn make_item(&self, op: &FileOp) -> (Result<OpOutcome, ShellError>, Option<Undo>) {
+        let (result, undo, ..) = self.run(op, &Arc::default());
         (result, undo)
     }
 
@@ -1982,7 +1988,7 @@ impl Explorer {
 /// Folders whose changes never reach the watcher: SFTP/WebDAV servers and WSL's 9P share. After
 /// an operation of Arke's own the list is read again (local disks and SMB deliver events, and so
 /// does the folder an archive file is in).
-fn sends_no_changes(path: &Path) -> bool {
+pub(super) fn sends_no_changes(path: &Path) -> bool {
     arke_core::remote::is_remote(path) || arke_core::net::is_wsl(&holding_file(path))
 }
 

@@ -1348,6 +1348,9 @@ pub(crate) struct Settings {
     pub(crate) nav_scope: NavScope,
     /// A two-finger swipe left or right on a precision touchpad goes back or forward (#70).
     pub(crate) swipe_nav: bool,
+    /// A full path typed in the path bar that isn't there asks whether to make it
+    /// (`explorer/create_path.rs`).
+    pub(crate) create_typed_path: bool,
     /// Same-drive Recycle Bin moves done directly instead of through the Windows
     /// engine (`platform/src/windows/fast_recycle.rs`).
     pub(crate) fast_recycle: bool,
@@ -1669,6 +1672,7 @@ impl Default for Settings {
             single_window: true,
             nav_scope: NavScope::AcrossTabs,
             swipe_nav: true,
+            create_typed_path: true,
             fast_recycle: true,
             fast_copy: true,
             language: Language::default(),

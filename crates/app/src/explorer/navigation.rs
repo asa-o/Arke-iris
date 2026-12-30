@@ -25,8 +25,8 @@ use crate::settings::SettingsStore;
 const LOADING_DELAY: Duration = Duration::from_millis(150);
 
 /// How long a pinned tab waits to learn whether a path typed in it is a file before opening it
-/// in a new tab anyway.
-const LOCKED_PROBE_WAIT: Duration = Duration::from_millis(500);
+/// in a new tab anyway, and any pane whether a typed path is there (`create_path.rs`).
+pub(super) const LOCKED_PROBE_WAIT: Duration = Duration::from_millis(500);
 
 /// A pane that wants the list of places (the sidebar's drives and folders).
 pub(crate) struct PlacesTarget {
@@ -330,6 +330,7 @@ impl Explorer {
             // Navigated away via the sidebar or a path bar dropdown: drop the path input.
             self.path_bar.editing = false;
             self.clear_suggestions();
+            self.typed_path.forget();
             self.error = None;
             self.failed = None;
             self.blank_disc = None;
