@@ -3338,11 +3338,7 @@ fn opening_a_folder_already_in_a_tab_switches_to_it(cx: &mut TestAppContext) {
     side_menus::pick(cx, &t!("sidebar.open_in_new_tab"));
     cx.run_until_parked();
     assert_eq!((tab_count(&ws, cx), active(&ws, cx)), (2, 0));
-    cx.simulate_keystrokes("ctrl-t");
-    cx.run_until_parked();
-    cx.simulate_input(r"C:\b");
-    cx.simulate_keystrokes("enter");
-    cx.run_until_parked();
+    go_to_typed(&ws, cx, r"C:\b", "enter");
     assert_eq!((tab_count(&ws, cx), active(&ws, cx)), (2, 1));
 
     // Home in a tab of its own: a folder already open elsewhere closes it and switches there.
@@ -3403,11 +3399,7 @@ fn one_tab_per_folder_holds_from_home_and_the_go_to_box(cx: &mut TestAppContext)
     });
 
     // The box: the folder in front typed again is no second tab.
-    cx.simulate_keystrokes("ctrl-t");
-    cx.run_until_parked();
-    cx.simulate_input(r"C:\a");
-    cx.simulate_keystrokes("enter");
-    cx.run_until_parked();
+    go_to_typed(&ws, cx, r"C:\a", "enter");
     assert_eq!((tab_count(&ws, cx), active(&ws, cx)), (2, 0));
     // Its first row, with nothing typed, is "new tab here".
     cx.simulate_keystrokes("ctrl-t");

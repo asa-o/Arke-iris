@@ -264,6 +264,17 @@ impl Workspace {
             ExplorerEvent::UpToHome(drive) => self.open_home_from_drive(drive, window, cx),
             ExplorerEvent::PathFromHome(path) => self.path_from_home(source, path, window, cx),
             ExplorerEvent::FileFromHome(path) => self.file_from_home(source, path, window, cx),
+            ExplorerEvent::TypedInBox {
+                path,
+                select,
+                split,
+            } => {
+                let from = split.then_some(Spot {
+                    tab: tab_ix,
+                    pane: pane_ix,
+                });
+                self.open_typed(path, select.as_deref(), from, window, cx);
+            }
             ExplorerEvent::Navigated {
                 path,
                 stepped,

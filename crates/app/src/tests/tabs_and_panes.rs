@@ -170,11 +170,7 @@ fn ctrl_t_opens_typed_paths_recent_folders_and_splits(cx: &mut TestAppContext) {
     wait_until(cx, &first, "load", loaded(r"C:\t"));
 
     // Full path + Enter opens in a new tab.
-    cx.simulate_keystrokes("ctrl-t");
-    cx.run_until_parked();
-    cx.simulate_input(r"C:\t\one");
-    cx.simulate_keystrokes("enter");
-    cx.run_until_parked();
+    go_to_typed(&ws, cx, r"C:\t\one", "enter");
     let second = ws.update(cx, |ws, cx| {
         assert!(
             ws.palette.open.is_none(),
@@ -204,11 +200,7 @@ fn ctrl_t_opens_typed_paths_recent_folders_and_splits(cx: &mut TestAppContext) {
     assert!(ws.update(cx, |ws, _| ws.palette.open.is_none()));
 
     // Shift+Enter opens in a split.
-    cx.simulate_keystrokes("ctrl-t");
-    cx.run_until_parked();
-    cx.simulate_input(r"C:\t\two");
-    cx.simulate_keystrokes("shift-enter");
-    cx.run_until_parked();
+    go_to_typed(&ws, cx, r"C:\t\two", "shift-enter");
     ws.update(cx, |ws, cx| {
         let panes = ws.pane_views();
         assert_eq!(panes.len(), 2, "the same tab should become a split");

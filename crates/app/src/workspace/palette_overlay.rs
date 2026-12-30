@@ -15,6 +15,7 @@ use rust_i18n::t;
 
 use super::sides::Spot;
 use super::{NewTab, OpenCommandPalette, OpenPalette, Workspace, home, sidebar};
+use crate::explorer::create_path::TypedIn;
 use crate::explorer::{Explorer, Printers};
 use crate::palette::{Candidate, Command, LocationPalette, PaletteEvent, Source, Target};
 
@@ -278,6 +279,30 @@ impl Workspace {
         self.open_in_split(now.tab, now.pane, beside.clone(), window, cx);
     }
 
+    /// Opens a path typed in the box, with `select` of it selected: beside the pane `split`, or in
+    /// a tab.
+    pub(super) fn open_typed(
+        &mut self,
+        path: &Path,
+        select: Option<&str>,
+        split: Option<Spot>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if let Some(from) = split {
+            self.open_in_split(from.tab, from.pane, path.to_path_buf(), window, cx);
+        } else {
+            let at = self.end_of_tabs();
+            self.open_folder_tab(path.to_path_buf(), at, true, window, cx);
+        }
+        if let Some(name) = select {
+            // Listed again where a tab had the folder open: the file is newer than its list.
+            self.active_view().clone().update(cx, |e, cx| {
+                e.navigate_selecting(path.to_path_buf(), NavKind::New, Some(name.into()), cx);
+            });
+        }
+    }
+
     fn on_palette_event(
         &mut self,
         _: &Entity<LocationPalette>,
@@ -309,6 +334,15 @@ impl Workspace {
                 None => return,
             },
             Target::Path(path) => path.clone(),
+            // The pane in use finds out whether it is there, and asks whether to make it if not;
+            // `Self::open_typed` comes next.
+            Target::Typed { path, text } => {
+                let typed_in = TypedIn::GoToBox { split: *split };
+                self.active_view().clone().update(cx, |e, cx| {
+                    e.open_or_create_typed(text, path.clone(), typed_in, cx);
+                });
+                return;
+            }
             Target::WebPage(url) => {
                 super::update_page::open_url(url, cx);
                 return;

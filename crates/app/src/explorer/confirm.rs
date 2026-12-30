@@ -279,8 +279,11 @@ pub(crate) enum ConfirmAction {
     /// Let the location of the remote file `path` send it on to `server` from now on, without
     /// the sign-in, and open it again (#381, #1404).
     Redirect { path: PathBuf, server: String },
-    /// Make what is missing of a path typed in the path bar, and open it (`create_path.rs`).
-    CreatePath(Box<super::create_path::MissingPath>),
+    /// Make what is missing of a typed path, and open it where it was typed (`create_path.rs`).
+    CreatePath(
+        Box<super::create_path::MissingPath>,
+        super::create_path::TypedIn,
+    ),
     /// Delete items that don't fit the Recycle Bin permanently, and recycle the rest; the delete
     /// waits for the answer, with nothing moved (#1132).
     Bin(Box<bin_ask::Ask>),
@@ -317,7 +320,7 @@ impl ConfirmAction {
             | Self::NoBin { .. }
             | Self::Elevate(_)
             | Self::Redirect { .. }
-            | Self::CreatePath(_)
+            | Self::CreatePath(..)
             | Self::Bin(_)
             | Self::TakenName(_) => t!("confirm.cancel"),
         }
@@ -330,7 +333,7 @@ impl ConfirmAction {
         let label = match self {
             // Where some items do fit the Recycle Bin.
             Self::Bin(ask) if ask.question.fitting() > 0 => t!("confirm.bin_fitting"),
-            Self::CreatePath(missing) if missing.has_both() => t!("confirm.create_folders_only"),
+            Self::CreatePath(missing, _) if missing.has_both() => t!("confirm.create_folders_only"),
             _ => return None,
         };
         Some(label.into_owned().into())
@@ -825,7 +828,9 @@ impl Explorer {
             }
             ConfirmAction::DropProperties(ask) => self.run_without_properties(*ask, cx),
             ConfirmAction::TakenName(taken) => self.taken_name_agreed(*taken, cx),
-            ConfirmAction::CreatePath(missing) => self.create_typed_path(*missing, true, cx),
+            ConfirmAction::CreatePath(missing, typed_in) => {
+                self.create_typed_path(*missing, typed_in, true, cx);
+            }
             // Both answered above.
             ConfirmAction::Elevate(_) | ConfirmAction::Bin(_) => {}
             ConfirmAction::Redirect { path, server } => {
@@ -857,11 +862,11 @@ impl Explorer {
         if let Some(confirm) = self
             .confirm_dialog
             .open
-            .take_if(|confirm| matches!(confirm.action, ConfirmAction::CreatePath(_)))
-            && let ConfirmAction::CreatePath(missing) = confirm.action
+            .take_if(|confirm| matches!(confirm.action, ConfirmAction::CreatePath(..)))
+            && let ConfirmAction::CreatePath(missing, typed_in) = confirm.action
         {
             window.focus(&self.list_focus, cx);
-            self.create_typed_path(*missing, false, cx);
+            self.create_typed_path(*missing, typed_in, false, cx);
             cx.notify();
         }
     }
@@ -902,7 +907,7 @@ impl Explorer {
                 ConfirmAction::Op(..)
                 | ConfirmAction::NoBin { .. }
                 | ConfirmAction::Elevate(_)
-                | ConfirmAction::CreatePath(_)
+                | ConfirmAction::CreatePath(..)
                 | ConfirmAction::Redirect { .. } => None,
             };
             crate::motion::Leaving::start(

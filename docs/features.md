@@ -160,10 +160,10 @@ used. Feedback in [issues](https://github.com/Koimsurai/Arke/issues) is welcome.
   backup.
 - The › before the drive in the path bar jumps to Home, Documents, any drive or a network share you
   opened; the ⌄ at its end lists the folders you visited last.
-- Type a full path that isn't there and Arke asks whether to make it: with only `C:\aaa` there,
-  `C:\aaa\bbb\ccc\d.txt` makes the folders `bbb` and `ccc` and an empty `d.txt`, or the folders alone.
-  A last name with an extension is a file; end the path with `\` for a folder. Ctrl+Z takes it all away
-  again. Settings › Browsing turns it off.
+- Type a full path that isn't there, in the path bar or the Go to folder box, and Arke asks whether to
+  make it: with only `C:\aaa` there, `C:\aaa\bbb\ccc\d.txt` makes the folders `bbb` and `ccc` and an
+  empty `d.txt`, or the folders alone. A last name with an extension is a file; end the path with `\`
+  for a folder. Ctrl+Z takes it all away again. Settings › Browsing turns it off.
 - Hold the mouse button on Back or Forward and the whole history of the tab drops down under it, to
   go several folders back or forward at once. A right click lists the nearest ones.
 - Swipe with two fingers on a touchpad to go back and forward, pinch to size the icons.

@@ -313,7 +313,7 @@ Both open the same box.
 | Ctrl+T | Go to folder |
 | Ctrl+Shift+P | Commands: the box starts with ">" and lists commands |
 | Up, Down | Move through the rows |
-| Enter | Open the folder, or run the command |
+| Enter | Open the folder, or run the command. A full path that isn't there: asks whether to make it |
 | Shift+Enter | Open the folder in a split beside the current tab |
 | Esc | Close |
 
