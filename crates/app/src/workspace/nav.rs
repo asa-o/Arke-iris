@@ -16,10 +16,15 @@ use std::time::{Duration, Instant};
 
 use arke_core::NavKind;
 use arke_core::timeline::{Step, Timeline};
-use gpui::{App, Context, EntityId, ScrollDelta, ScrollEvent, Window};
+use gpui::{
+    App, Bounds, Context, DispatchPhase, Entity, EntityId, HitboxBehavior, IntoElement,
+    MouseButton, MouseDownEvent, Pixels, ScrollDelta, ScrollEvent, Styled as _, Task, Window,
+    canvas,
+};
 
 use super::Workspace;
-use crate::explorer::{GoBack, GoForward};
+use super::sidebar::{MenuAt, SidebarAction, SidebarRow};
+use crate::explorer::{Explorer, GoBack, GoForward, HISTORY_MENU_MAX};
 use crate::settings::{NavScope, SettingsStore};
 
 #[derive(Default)]
@@ -34,7 +39,14 @@ pub(super) struct NavState {
     /// Sideways scrolling as it comes, for the log: what a touchpad sends for a swipe differs
     /// between drivers (#1635), so the first messages of each burst are written down.
     heard: Heard,
+    /// The left button is down on a back or forward button: the wait before the history drops
+    /// down ([`HOLD`]). Dropped by the release, which is then a click.
+    held: Option<Task<()>>,
 }
+
+/// How long a back or forward button is held with the mouse before its history drops down, as in
+/// browsers (and as long as a finger's press and hold).
+pub(crate) const HOLD: Duration = Duration::from_millis(500);
 
 /// The burst of sideways scroll messages going on, as far as the log is concerned.
 #[derive(Default)]
@@ -71,6 +83,30 @@ const SWIPE_GAP: Duration = Duration::from_millis(250);
 const SWIPE_LINES: f32 = 6.;
 /// Pixels a touchpad's swipe counts as one wheel line: [`SWIPE_LINES`] is then 120 px.
 const SWIPE_LINE_PX: f32 = 20.;
+
+/// A layer over a back or forward button, which must be `relative`: a left press on the button
+/// tells `pressed` where the button is, for [`Workspace::press_history`].
+pub(crate) fn press_layer(
+    pressed: impl Fn(Bounds<Pixels>, &mut Window, &mut App) + 'static,
+) -> impl IntoElement {
+    canvas(
+        |bounds, window, _| window.insert_hitbox(bounds, HitboxBehavior::Normal),
+        move |bounds, hitbox, window, _| {
+            window.on_mouse_event(move |e: &MouseDownEvent, phase, window, cx| {
+                if phase == DispatchPhase::Bubble
+                    && e.button == MouseButton::Left
+                    && hitbox.is_hovered(window)
+                {
+                    pressed(bounds, window, cx);
+                }
+            });
+        },
+    )
+    .absolute()
+    .top_0()
+    .left_0()
+    .size_full()
+}
 
 impl Workspace {
     /// Whether back and forward follow the timeline across tabs (the default).
@@ -350,25 +386,7 @@ impl Workspace {
         position: gpui::Point<gpui::Pixels>,
         cx: &mut Context<Self>,
     ) {
-        let pane = view.entity_id();
-        let mut items: Vec<_> = self.timeline_entry(pane, back, cx).into_iter().collect();
-        items.extend(
-            view.read(cx)
-                .history_menu(back)
-                .into_iter()
-                .enumerate()
-                .map(|(ix, loc)| {
-                    (
-                        super::sidebar::location_name(&loc).into(),
-                        super::sidebar::SidebarAction::HistoryJump {
-                            pane,
-                            back,
-                            steps: ix + 1,
-                            loc,
-                        },
-                    )
-                }),
-        );
+        let mut items = self.history_rows(view, back, HISTORY_MENU_MAX, cx);
         // Under the folders, where else the navigation group can go (R-6, #707): the menu opens
         // for that even with nothing to list.
         let item = if back {
@@ -386,6 +404,91 @@ impl Workspace {
         } else {
             self.open_sidebar_menu(position, items, cx);
         }
+    }
+
+    /// The rows of a back or forward button's menu that go somewhere: the step to another tab, if
+    /// that comes first, then the nearest `limit` folders of `view`'s history.
+    fn history_rows(
+        &self,
+        view: &Entity<Explorer>,
+        back: bool,
+        limit: usize,
+        cx: &mut App,
+    ) -> Vec<SidebarRow> {
+        let pane = view.entity_id();
+        let mut rows: Vec<SidebarRow> = self.timeline_entry(pane, back, cx).into_iter().collect();
+        rows.extend(
+            view.read(cx)
+                .history_list(back, limit)
+                .into_iter()
+                .enumerate()
+                .map(|(ix, loc)| {
+                    (
+                        super::sidebar::location_name(&loc).into(),
+                        SidebarAction::HistoryJump {
+                            pane,
+                            back,
+                            steps: ix + 1,
+                            loc,
+                        },
+                    )
+                }),
+        );
+        rows
+    }
+
+    /// The left button went down on `view`'s back or forward button, drawn at `button`: held
+    /// there for [`HOLD`], the whole history drops down under it. A finger's press is left alone:
+    /// it has been held already, and opens the button's menu when it lifts (`touch_hold.rs`).
+    pub(super) fn press_history(
+        &mut self,
+        view: &Entity<Explorer>,
+        back: bool,
+        button: Bounds<Pixels>,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) {
+        if cx.has_global::<crate::touch_hold::TouchPress>() {
+            return;
+        }
+        let view = view.downgrade();
+        self.nav.held = Some(cx.spawn_in(window, async move |this, cx| {
+            cx.background_executor().timer(HOLD).await;
+            let _ = this.update_in(cx, |this, window, cx| {
+                if let Some(view) = view.upgrade()
+                    && button.contains(&window.mouse_position())
+                {
+                    this.drop_history(&view, back, button, window, cx);
+                }
+            });
+        }));
+    }
+
+    /// The left button is up: a back or forward button isn't held any more.
+    pub(super) fn release_history(&mut self) {
+        self.nav.held = None;
+    }
+
+    /// A back or forward button was held: every folder of its history, nearest first, to go
+    /// straight to. With a single place to go there is nothing to choose, and the release goes
+    /// there like any click.
+    fn drop_history(
+        &mut self,
+        view: &Entity<Explorer>,
+        back: bool,
+        button: Bounds<Pixels>,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) {
+        let rows = self.history_rows(view, back, usize::MAX, cx);
+        if rows.len() < 2 {
+            return;
+        }
+        self.open_sidebar_menu_at(MenuAt::Below(button), rows, cx);
+        // The press did its work: its release must not go back a step under the menu.
+        window.defer(cx, |window, cx| {
+            crate::press_guard::cancel_press(MouseButton::Left, window, cx);
+        });
     }
 
     /// Tooltip of the back (or forward) button of the active pane: names the folder it goes to

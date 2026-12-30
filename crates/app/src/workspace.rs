@@ -90,6 +90,9 @@ pub(crate) use follow_rename::{
 };
 pub(crate) use home_page::home_on;
 pub(crate) use look::{apply_theme, chosen_accent};
+#[cfg(test)]
+pub(crate) use nav::HOLD;
+pub(crate) use nav::press_layer;
 pub(crate) use report_page::{ReportDraft, ReportNote};
 // Tests read the Settings page's own state.
 #[cfg(test)]

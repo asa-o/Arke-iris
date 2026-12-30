@@ -106,7 +106,8 @@ impl Explorer {
     /// The navigation group's buttons put at the start of the pane bar, before Up (#707), in
     /// their order: Back and Forward for this pane's own history, Refresh and the pen, each
     /// unless hidden (while the layout editor is open the hidden ones too, faded). Their right
-    /// click is the history (Back, Forward) or the group's menu, as in the sidebar.
+    /// click is the history (Back, Forward) or the group's menu, as in the sidebar, and so is
+    /// holding Back or Forward.
     pub(super) fn render_pane_nav(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let editing = marks::on();
         let drawn = self.display.bar.nav_drawn(editing);
@@ -123,12 +124,20 @@ impl Explorer {
                 });
             })
         };
+        let press = |back: bool| {
+            let this = cx.weak_entity();
+            crate::workspace::press_layer(move |button, _, cx| {
+                let _ = this.update(cx, |_, cx| {
+                    cx.emit(ExplorerEvent::HistoryPress { back, button });
+                });
+            })
+        };
         let buttons: Vec<AnyElement> = drawn
             .into_iter()
             .map(|item| {
                 let el = match item {
                     Item::Back => self
-                        .mark_here(div(), Mark::Item(Item::Back))
+                        .mark_here(div().relative(), Mark::Item(Item::Back))
                         .on_mouse_down(MouseButton::Right, history(true))
                         .child(ghost_button(
                             "back",
@@ -139,9 +148,10 @@ impl Explorer {
                                 this.go_back(&GoBack, window, cx);
                             }),
                         ))
+                        .child(press(true))
                         .into_any_element(),
                     Item::Forward => self
-                        .mark_here(div(), Mark::Item(Item::Forward))
+                        .mark_here(div().relative(), Mark::Item(Item::Forward))
                         .on_mouse_down(MouseButton::Right, history(false))
                         .child(ghost_button(
                             "forward",
@@ -152,6 +162,7 @@ impl Explorer {
                                 this.go_forward(&GoForward, window, cx);
                             }),
                         ))
+                        .child(press(false))
                         .into_any_element(),
                     Item::Refresh => self.bar_item(
                         Item::Refresh,

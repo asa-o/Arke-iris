@@ -164,6 +164,8 @@ used. Feedback in [issues](https://github.com/Koimsurai/Arke/issues) is welcome.
   `C:\aaa\bbb\ccc\d.txt` makes the folders `bbb` and `ccc` and an empty `d.txt`, or the folders alone.
   A last name with an extension is a file; end the path with `\` for a folder. Ctrl+Z takes it all away
   again. Settings › Browsing turns it off.
+- Hold the mouse button on Back or Forward and the whole history of the tab drops down under it, to
+  go several folders back or forward at once. A right click lists the nearest ones.
 - Swipe with two fingers on a touchpad to go back and forward, pinch to size the icons.
 - On a touch screen a finger scrolls the file list the way it can scroll; swiped across that way,
   it selects the items it passes, and swiping on selected items drags them, to other programs too.

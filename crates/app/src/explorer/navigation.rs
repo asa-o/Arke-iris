@@ -892,8 +892,8 @@ impl Explorer {
         self.history_list(back, 1).into_iter().next()
     }
 
-    /// The first `limit` locations of [`Self::history_menu`].
-    fn history_list(&self, back: bool, limit: usize) -> Vec<Location> {
+    /// The nearest `limit` locations of the back (or forward) history, as [`Self::history_menu`].
+    pub(crate) fn history_list(&self, back: bool, limit: usize) -> Vec<Location> {
         if self.locked {
             return Vec::new();
         }

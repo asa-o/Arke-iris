@@ -302,6 +302,9 @@ impl Workspace {
             ExplorerEvent::HistoryMenu { back, position } => {
                 self.open_history_menu(source, *back, *position, cx);
             }
+            ExplorerEvent::HistoryPress { back, button } => {
+                self.press_history(source, *back, *button, window, cx);
+            }
             ExplorerEvent::SideMenu(row) => self.run_side_menu_row(source, *row, window, cx),
             ExplorerEvent::ImportSettings(path) => {
                 self.import_settings_from_menu(path.clone(), window, cx);

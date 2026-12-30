@@ -70,6 +70,7 @@ mod folder_views;
 mod follow_rename;
 mod git_history;
 mod held_up;
+mod history_hold;
 mod hover_tip;
 mod idle;
 mod integration_api;

@@ -310,8 +310,11 @@ impl Render for Workspace {
             }))
             // Mouse back/forward act on release, like File Explorer and browsers (#497).
             .capture_any_mouse_up(cx.listener(|this, event: &MouseUpEvent, window, cx| {
-                if event.button == MouseButton::Left && cx.has_active_drag() {
-                    note_drop(window);
+                if event.button == MouseButton::Left {
+                    this.release_history();
+                    if cx.has_active_drag() {
+                        note_drop(window);
+                    }
                 }
                 let MouseButton::Navigate(direction) = event.button else {
                     return;
@@ -325,6 +328,11 @@ impl Render for Workspace {
                     this.step_timeline(back, window, cx);
                 }
             }))
+            // Let go outside the window, or over something that covers it.
+            .on_mouse_up_out(
+                MouseButton::Left,
+                cx.listener(|this, _: &MouseUpEvent, _, _| this.release_history()),
+            )
             // A two-finger touchpad swipe anywhere in the window goes back or forward (#70).
             .on_scroll(cx.listener(Self::on_swipe))
             // Mouse back/forward anywhere in the window (the sidebar, the tab list, Home and the
